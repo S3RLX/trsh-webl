@@ -95,6 +95,8 @@
     preorder: 'PRE-ORDER', share: 'SHARE', sizeGuide: 'SIZE GUIDE', related: 'KAMU MUNGKIN SUKA', recent: 'TERAKHIR DILIHAT',
     copied: 'LINK DISALIN ✦', checkoutVia: 'CHECKOUT VIA {ch}', chooseChannel: 'CHECKOUT VIA', name: 'NAMA', phone: 'NO. WA / HP',
     address: 'ALAMAT', note: 'CATATAN', theme: 'TEMA', zoom: 'KLIK UNTUK ZOOM', eta: 'ESTIMASI', fillName: 'ISI NAMA DULU', fillPhone: 'ISI NOMOR DULU', fillAddress: 'ISI ALAMAT DULU',
+    email: 'EMAIL', fillEmail: 'ISI EMAIL YANG VALID', payment: 'PEMBAYARAN', payPick: 'PILIH METODE PEMBAYARAN', fillPay: 'PILIH METODE PEMBAYARAN DULU',
+    unique: 'KODE UNIK', payFee: 'BIAYA {m}', optin: 'Kabari saya soal promo & drop baru', payTotal: 'TOTAL BAYAR', copyNominal: 'SALIN NOMINAL', copyNo: 'SALIN', downloadQris: 'UNDUH QRIS',
   };
   const CL = ['S', 'M', 'L', 'XL'];
 
@@ -136,6 +138,13 @@
       vouchers: [
         { id: 'v1', code: 'TRSH10', type: 'percent', value: 10, minSpend: 0, maxDiscount: 0, expires: '', active: false },
       ],
+      ads: {
+        enabled: true, label: 'IKLAN', showLabel: true, rotateSec: 6,
+        items: [
+          { id: 'ad1', name: 'Banner gratis ongkir', on: true, place: 'catalog', type: 'text', title: 'GRATIS ONGKIR ✦', text: 'Belanja min. Rp 500.000 — gratis ongkir se-Indonesia.', cta: 'BELANJA', link: '#shop', image: '', imageMobile: '', html: '', bg: '', color: '', ratio: 'auto', start: '', end: '', device: 'all', newTab: false, closable: true, gridPos: 4 },
+          { id: 'ad2', name: 'Kartu promo di grid', on: false, place: 'grid', type: 'text', title: 'MEMBER BARU?', text: 'Dapatkan diskon 10% dengan kode TRSH10.', cta: 'PAKAI KODE', link: '#shop', image: '', imageMobile: '', html: '', bg: '', color: '', ratio: 'auto', start: '', end: '', device: 'all', newTab: false, closable: false, gridPos: 3 },
+        ],
+      },
       maint: {
         style: 'noise', title: '', text: '', subtitle: '', until: '', from: '', showCountdown: true, autoOpen: true, showSubscribe: true, showSocial: true,
         showLogo: true, bgImage: '', overlay: 0.65, bypassKey: '', progress: 0, customHtml: '',
@@ -175,11 +184,20 @@
         shipFee: 0, freeShipMin: 0, shipNote: '', minOrder: 0, voucherBox: true,
         waFloat: false, waFloatText: 'CHAT', waFloatPos: 'right', waFloatMsg: 'Halo, saya mau tanya produk.',
         themeToggle: false, share: true, recent: true, related: true, lightbox: true, deepLinks: true,
+        payment: {
+          enabled: true, required: false, uniqueCode: false, uniqueMax: 999,
+          proofNote: 'Setelah membayar, kirim bukti transfer ke penjual lewat chat agar pesanan segera diproses.',
+          qris: { on: false, label: 'QRIS', image: '', merchant: '', note: 'Scan dengan aplikasi e-wallet atau m-banking apa pun, lalu masukkan nominal sesuai total.', fee: 0 },
+          bank: { on: false, label: 'Transfer Bank', note: '', fee: 0, accounts: [{ id: 'b1', bank: 'BCA', number: '', holder: '', on: true }] },
+          ewallet: { on: false, label: 'E-Wallet', note: '', fee: 0, accounts: [{ id: 'e1', bank: 'DANA', number: '', holder: '', on: true }] },
+          cod: { on: false, label: 'Bayar di Tempat (COD)', note: 'Bayar tunai saat barang diterima.', fee: 0 },
+          other: { on: false, label: 'Metode Lain', note: '', fee: 0 },
+        },
         checkout: {
           channels: { whatsapp: true, email: false, telegram: false, line: false, instagram: false, messenger: false, sms: false },
           email: '', emailSubject: 'Pesanan {orderId} — {brand}', telegram: '', line: '', instagram: '', messenger: '', sms: '',
-          image: 'both', askName: true, askPhone: false, askAddress: false, askNote: true,
-          requireName: false, requirePhone: false, requireAddress: false,
+          image: 'both', askName: true, askPhone: true, askEmail: true, askAddress: true, askNote: true, optin: true,
+          requireName: false, requirePhone: false, requireEmail: false, requireAddress: false,
           successTitle: 'PESANAN SIAP DIKIRIM ✦', successText: 'Kirim pesan ini ke penjual untuk menyelesaikan order. Lampirkan gambar struk agar pesanan lebih cepat diproses.',
           confetti: true, receiptNote: 'Terima kasih sudah belanja!',
         },
@@ -659,6 +677,37 @@ ${bars}
     return '';
   }
 
+  /* ---------- Iklan promosi ---------- */
+  const AD_PLACES = [['top', 'Atas halaman (di bawah navbar)'], ['hero', 'Di bawah hero'], ['catalog', 'Atas katalog produk'], ['grid', 'Kartu di dalam grid produk'], ['footer', 'Di atas footer'], ['float', 'Melayang (pojok layar)']];
+  // iklan yang sedang aktif untuk sebuah penempatan (jadwal, perangkat, tombol global)
+  function activeAds(place, now, mobile) {
+    const a = db.settings.ads;
+    if (!a || !a.enabled) return [];
+    now = now || Date.now();
+    return (a.items || []).filter((x) => x && x.on !== false && x.place === place && inWindow(x, now)
+      && (x.device === 'mobile' ? !!mobile : x.device === 'desktop' ? !mobile : true)
+      && (x.type === 'image' ? !!safeImg(x.image) : x.type === 'html' ? !!String(x.html || '').trim() : !!(x.title || x.text)));
+  }
+
+  /* ---------- Metode pembayaran ---------- */
+  const PAY_KINDS = [['qris', 'QRIS'], ['bank', 'Transfer Bank'], ['ewallet', 'E-Wallet'], ['cod', 'COD'], ['other', 'Lainnya']];
+  const payAccounts = (m) => ((m && m.accounts) || []).filter((a) => a && a.on !== false && String(a.number || '').trim());
+  function payOk(k) {
+    const m = ((db.settings.store.payment || {})[k]) || {};
+    if (k === 'qris') return !!safeImg(m.image);
+    if (k === 'bank' || k === 'ewallet') return payAccounts(m).length > 0;
+    return true;
+  }
+  // metode yang diaktifkan admin DAN lengkap datanya
+  function payMethods() {
+    const p = db.settings.store.payment || {};
+    if (p.enabled === false) return [];
+    return PAY_KINDS.filter((x) => (p[x[0]] || {}).on && payOk(x[0])).map((x) => {
+      const m = p[x[0]];
+      return { k: x[0], label: m.label || x[1], note: m.note || '', fee: Math.max(0, Number(m.fee) || 0), m };
+    });
+  }
+
   /* ---------- Label teks & urutan seksi ---------- */
   function L(k, vars) {
     let t = (db.settings.labels && db.settings.labels[k]) || LABELS[k] || '';
@@ -675,7 +724,7 @@ ${bars}
   /* ---------- Public API ---------- */
   const T = {
     FONTS, fontUrl, fontStack, contrast, placeholder, getPath,
-    pricing, promoState, waNumber, SOCIALS, safeUrl, safeImg, safeFont, fontFaceCSS, customFontNames, CHANNELS, channelList, channelUrl, chanOk, socialHref, socialLinks, L, LABELS, sectionOrder, SECTION_IDS,
+    pricing, promoState, waNumber, SOCIALS, safeUrl, safeImg, safeFont, AD_PLACES, activeAds, PAY_KINDS, payMethods, payOk, payAccounts, fontFaceCSS, customFontNames, CHANNELS, channelList, channelUrl, chanOk, socialHref, socialLinks, L, LABELS, sectionOrder, SECTION_IDS,
     remote: REMOTE, auth, status: 'idle',
     get: () => db,
     update(fn) { fn(db); persist(); notify('local'); },
@@ -749,7 +798,9 @@ ${bars}
       update(id, patch) {
         if (!REMOTE) { const a = ol(); const o = a.find((x) => x.id === id); if (o) Object.assign(o, patch); os(a); notify('local'); return; }
         const o = ordersCache.find((x) => x.id === id); if (o) Object.assign(o, patch);
-        const body = {}; if (patch.status && STATUSES.includes(patch.status)) body.status = patch.status;
+        const body = {};
+        if (patch.status && STATUSES.includes(patch.status)) body.status = patch.status;
+        if (patch.meta && typeof patch.meta === 'object') body.meta = patch.meta;
         if (Object.keys(body).length) sb.from('orders').update(body).eq('id', id).then(({ error }) => { if (error && T.onError) T.onError(error, 'remote'); });
         notify('local');
       },

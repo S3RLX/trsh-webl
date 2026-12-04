@@ -14,7 +14,7 @@
 
   const TABS = [
     ['dashboard', 'Dashboard', '◐'], ['products', 'Produk', '▣'], ['categories', 'Kategori', '≡'],
-    ['promo', 'Diskon & Promo', '%'], ['checkout', 'Checkout', '✉'], ['appearance', 'Tampilan', '◆'], ['content', 'Konten', '✎'],
+    ['promo', 'Diskon & Promo', '%'], ['ads', 'Iklan', '◈'], ['checkout', 'Checkout', '✉'], ['payment', 'Pembayaran', '▦'], ['appearance', 'Tampilan', '◆'], ['content', 'Konten', '✎'],
     ['social', 'Sosial Media', '@'], ['features', 'Fitur & Toko', '⚙'], ['maintenance', 'Maintenance', '⚒'], ['advanced', 'Lanjutan', '⌥'],
     ['orders', 'Pesanan', '✦'], ['system', 'Sistem', '⌘'],
   ];
@@ -103,6 +103,8 @@
       flashSaved();
     } else if (el.id === 'pq') {
       pq = el.value; $('#ptbody').innerHTML = productRows();
+    } else if (el.id === 'oq') {
+      oq = el.value; const l = $('#olist'); if (l) { l.innerHTML = orderCards(); $('#ocount').textContent = filteredOrders().length + ' pesanan'; }
     }
   });
 
@@ -333,7 +335,7 @@
 
   /* ---------------- Lanjutan: urutan seksi, SEO, tracking, label ---------------- */
   const SEC_NAMES = { hero: 'Hero', marquee: 'Marquee', drop: 'Drop countdown', shop: 'Katalog produk', extra: 'Blok HTML tambahan', about: 'About / Manifesto', newsletter: 'Newsletter' };
-  const LABEL_NAMES = { navShop: 'Menu: katalog', navDrop: 'Menu: drop', navAbout: 'Menu: about', navJoin: 'Menu: join', bag: 'Tombol keranjang', search: 'Label cari', searchPh: 'Placeholder cari', all: 'Chip semua', saved: 'Chip saved', sale: 'Chip/badge sale', newest: 'Sort: terbaru', priceLow: 'Sort: termurah', priceHigh: 'Sort: termahal', az: 'Sort: A-Z', addToBag: 'Tombol tambah', soldOut: 'Teks habis', inStock: 'Teks tersedia', onlyLeft: 'Sisa stok ({n})', size: 'Label ukuran', qty: 'Label qty', yourBag: 'Judul keranjang', bagEmpty: 'Keranjang kosong', remove: 'Hapus item', subtotal: 'Subtotal', total: 'Total', shipping: 'Ongkir', free: 'Gratis', youSave: 'Hemat', checkout: 'Tombol checkout', loadMore: 'Load more', noResult: 'Tidak ada hasil', voucher: 'Placeholder voucher', apply: 'Tombol pakai', subscribe: 'Tombol subscribe', emailPh: 'Placeholder email', added: 'Toast tambah', menu: 'Menu mobile', scroll: 'Hero: teks scroll', backTop: 'Footer: back to top', days: 'Countdown: hari', hrs: 'Countdown: jam', min: 'Countdown: menit', sec: 'Countdown: detik', usecode: 'Popup: pakai kode', preorder: 'Badge pre-order', share: 'Tombol share', sizeGuide: 'Tombol size guide', related: 'Judul produk terkait', recent: 'Judul terakhir dilihat', copied: 'Toast link disalin', checkoutVia: 'Tombol checkout ({ch})', chooseChannel: 'Judul pilih channel', name: 'Form: nama', phone: 'Form: no. HP', address: 'Form: alamat', note: 'Form: catatan', theme: 'Tombol tema', zoom: 'Tooltip zoom', eta: 'Estimasi pre-order', fillName: 'Peringatan nama', fillPhone: 'Peringatan no. HP', fillAddress: 'Peringatan alamat' };
+  const LABEL_NAMES = { navShop: 'Menu: katalog', navDrop: 'Menu: drop', navAbout: 'Menu: about', navJoin: 'Menu: join', bag: 'Tombol keranjang', search: 'Label cari', searchPh: 'Placeholder cari', all: 'Chip semua', saved: 'Chip saved', sale: 'Chip/badge sale', newest: 'Sort: terbaru', priceLow: 'Sort: termurah', priceHigh: 'Sort: termahal', az: 'Sort: A-Z', addToBag: 'Tombol tambah', soldOut: 'Teks habis', inStock: 'Teks tersedia', onlyLeft: 'Sisa stok ({n})', size: 'Label ukuran', qty: 'Label qty', yourBag: 'Judul keranjang', bagEmpty: 'Keranjang kosong', remove: 'Hapus item', subtotal: 'Subtotal', total: 'Total', shipping: 'Ongkir', free: 'Gratis', youSave: 'Hemat', checkout: 'Tombol checkout', loadMore: 'Load more', noResult: 'Tidak ada hasil', voucher: 'Placeholder voucher', apply: 'Tombol pakai', subscribe: 'Tombol subscribe', emailPh: 'Placeholder email', added: 'Toast tambah', menu: 'Menu mobile', scroll: 'Hero: teks scroll', backTop: 'Footer: back to top', days: 'Countdown: hari', hrs: 'Countdown: jam', min: 'Countdown: menit', sec: 'Countdown: detik', usecode: 'Popup: pakai kode', email: 'Form: email', fillEmail: 'Peringatan email', payment: 'Judul pembayaran', payPick: 'Pilih pembayaran', fillPay: 'Peringatan bayar', unique: 'Kode unik', payFee: 'Biaya metode ({m})', optin: 'Teks opt-in email', payTotal: 'Total bayar', copyNominal: 'Salin nominal', copyNo: 'Salin nomor', downloadQris: 'Unduh QRIS', preorder: 'Badge pre-order', share: 'Tombol share', sizeGuide: 'Tombol size guide', related: 'Judul produk terkait', recent: 'Judul terakhir dilihat', copied: 'Toast link disalin', checkoutVia: 'Tombol checkout ({ch})', chooseChannel: 'Judul pilih channel', name: 'Form: nama', phone: 'Form: no. HP', address: 'Form: alamat', note: 'Form: catatan', theme: 'Tombol tema', zoom: 'Tooltip zoom', eta: 'Estimasi pre-order', fillName: 'Peringatan nama', fillPhone: 'Peringatan no. HP', fillAddress: 'Peringatan alamat' };
   function vAdvanced() {
     const order = T.sectionOrder();
     const sec = order.map((k, i) => `<div class="crow" style="grid-template-columns:28px 1fr auto auto"><span class="mono dim">${i + 1}</span><b>${esc(SEC_NAMES[k])}</b><span class="pill ${S().sections[k] ? 'ok' : 'no'}">${S().sections[k] ? 'TAMPIL' : 'MATI'}</span><div class="acts" style="display:flex;gap:6px"><button class="btn sm" data-a="sec-up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn sm" data-a="sec-dn" data-i="${i}" ${i === order.length - 1 ? 'disabled' : ''}>↓</button></div></div>`).join('');
@@ -367,13 +369,15 @@
       <div class="box"><h3>Data Pembeli</h3><p class="hint">Kolom yang tampil di keranjang sebelum checkout. Isinya masuk ke pesan, struk, dan catatan pesanan.</p>
         <div class="row2">${fTog('Nama', 'settings.store.checkout.askName')}${fTog('Wajib', 'settings.store.checkout.requireName')}</div>
         <div class="row2">${fTog('No. HP', 'settings.store.checkout.askPhone')}${fTog('Wajib', 'settings.store.checkout.requirePhone')}</div>
+        <div class="row2">${fTog('Email', 'settings.store.checkout.askEmail')}${fTog('Wajib', 'settings.store.checkout.requireEmail')}</div>
+        ${fTog('Kotak centang “kabari saya promo” (email → subscriber)', 'settings.store.checkout.optin', 'Tidak dicentang secara default; email masuk daftar subscriber hanya bila pembeli setuju')}
         <div class="row2">${fTog('Alamat', 'settings.store.checkout.askAddress')}${fTog('Wajib', 'settings.store.checkout.requireAddress')}</div>
         ${fTog('Catatan', 'settings.store.checkout.askNote')}</div>
       <div class="box wide"><h3>Pesan & Dialog Sukses</h3>
         <div class="row2">${fText('Judul dialog sukses', 'settings.store.checkout.successTitle')}${fText('Subjek email', 'settings.store.checkout.emailSubject')}</div>
         ${fArea('Teks dialog sukses', 'settings.store.checkout.successText', { rows: 2 })}
         ${fArea('Template pesan', 'settings.store.template', { rows: 8 })}
-        <p class="hint">Placeholder: <code>{items}</code> <code>{summary}</code> <code>{customer}</code> <code>{subtotal}</code> <code>{discount}</code> <code>{shipping}</code> <code>{voucher}</code> <code>{total}</code> <code>{orderId}</code> <code>{brand}</code> <code>{name}</code> <code>{phone}</code> <code>{address}</code> <code>{note}</code> <code>{channel}</code>.</p></div></div>`;
+        <p class="hint">Placeholder: <code>{items}</code> <code>{summary}</code> <code>{customer}</code> <code>{subtotal}</code> <code>{discount}</code> <code>{shipping}</code> <code>{voucher}</code> <code>{total}</code> <code>{orderId}</code> <code>{brand}</code> <code>{name}</code> <code>{phone}</code> <code>{address}</code> <code>{note}</code> <code>{channel}</code> <code>{email}</code> <code>{payment}</code> <code>{unique}</code>.</p></div></div>`;
   }
 
   /* ---------------- Maintenance (gaya + kustom) ---------------- */
@@ -512,23 +516,185 @@
   }
 
   const STATUS = [['new', 'BARU'], ['paid', 'DIBAYAR'], ['shipped', 'DIKIRIM'], ['done', 'SELESAI'], ['cancel', 'BATAL']];
-  function orderLines(x) {
-    const m = x.meta || {};
-    const items = x.items.map((it) => `<li>${esc(it.name)}${it.size ? ' [' + esc(it.size) + ']' : ''} × ${it.qty} — ${T.money(it.price * it.qty)}${it.orig && it.orig > it.price ? ` <s>${T.money(it.orig * it.qty)}</s> <span class="pill ok">−${Math.round((1 - it.price / it.orig) * 100)}%</span>` : ''}</li>`).join('');
-    const extra = [];
-    if (m.itemDiscount > 0) extra.push('Diskon produk −' + T.money(m.itemDiscount));
-    if (m.voucher) extra.push('Voucher ' + esc(m.voucher) + (m.voucherDiscount ? ' −' + T.money(m.voucherDiscount) : ''));
-    if (m.shipping > 0) extra.push('Ongkir ' + T.money(m.shipping));
-    return `<ul>${items}</ul>${extra.length ? `<p class="mono dim" style="margin-top:4px">${extra.join(' · ')}</p>` : ''}`;
+
+  /* ---------------- Iklan promosi ---------------- */
+  const AD_STATE = (a) => {
+    if (a.on === false) return ['MATI', ''];
+    const now = Date.now(), s0 = a.start ? new Date(a.start).getTime() : NaN, e0 = a.end ? new Date(a.end).getTime() : NaN;
+    if (!isNaN(s0) && now < s0) return ['TERJADWAL', ''];
+    if (!isNaN(e0) && now > e0) return ['BERAKHIR', 'no'];
+    return ['AKTIF', 'ok'];
+  };
+  function adBox(a, i, n) {
+    const b = `settings.ads.items.${i}.`, st = AD_STATE(a);
+    const typeSel = `<label class="f"><span>Jenis iklan</span><select data-path="${b}type" data-rerender="1">${[['text', 'Teks / kartu'], ['image', 'Gambar banner'], ['html', 'HTML kustom']].map((o) => `<option value="${o[0]}" ${a.type === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+    const placeSel = `<label class="f"><span>Penempatan</span><select data-path="${b}place" data-rerender="1">${T.AD_PLACES.map((o) => `<option value="${o[0]}" ${a.place === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+    let content;
+    if (a.type === 'image') content = `${fImage('Gambar banner (desktop)', b + 'image', { max: 1920, alpha: true })}${fImage('Gambar banner untuk HP (opsional)', b + 'imageMobile', { max: 1000, alpha: true })}<div class="row2">${fSelect('Rasio gambar', b + 'ratio', [['auto', 'Otomatis (ukuran asli)'], ['21/9', '21:9 lebar'], ['16/9', '16:9'], ['3/1', '3:1 strip'], ['4/1', '4:1 strip tipis'], ['1/1', '1:1 kotak'], ['4/5', '4:5 potret']])}${fText('Teks alternatif', b + 'title', { ph: 'deskripsi singkat gambar' })}</div>`;
+    else if (a.type === 'html') content = fArea('Kode HTML', b + 'html', { rows: 5, code: true, ph: '<div>…</div>' }) + '<p class="hint">HTML kustom hanya boleh diisi oleh admin tepercaya.</p>';
+    else content = `<div class="row2">${fText('Judul', b + 'title')}${fText('Tombol (CTA)', b + 'cta', { ph: 'cth: BELANJA' })}</div>${fArea('Teks', b + 'text', { rows: 2 })}<div class="row2">${fText('Warna latar (hex / gradient)', b + 'bg', { ph: 'kosong = gradien aksen' })}${fText('Warna teks', b + 'color', { ph: 'cth: #ffffff' })}</div>`;
+    return `<div class="box wide adbox"><h3><span>${esc(a.name || 'Iklan')} <span class="pill ${st[1]}">${st[0]}</span> <span class="pill">${esc((T.AD_PLACES.find((x) => x[0] === a.place) || [0, a.place])[1].split(' (')[0])}</span></span>
+        <span class="pre" style="gap:6px"><button class="btn sm" data-a="ad-up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn sm" data-a="ad-dn" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>↓</button><button class="btn sm" data-a="ad-dup" data-i="${i}">GANDAKAN</button><button class="btn sm danger" data-a="ad-del" data-i="${i}">HAPUS</button></span></h3>
+      ${fTog('Tampilkan iklan ini', b + 'on')}<div class="row3">${fText('Nama internal', b + 'name')}${placeSel}${typeSel}</div>
+      ${content}
+      ${a.type !== 'html' ? `<div class="row2">${fText('Link tujuan', b + 'link', { ph: '#shop atau https://…' })}${fTog('Buka di tab baru', b + 'newTab')}</div>` : ''}
+      <div class="row3">${fDate('Tayang mulai', b + 'start')}${fDate('Tayang sampai', b + 'end')}<div>${fSelect('Perangkat', b + 'device', [['all', 'Semua'], ['mobile', 'Hanya HP'], ['desktop', 'Hanya desktop']])}${a.place === 'grid' ? fNum('Posisi di grid (setelah produk ke-)', b + 'gridPos', { min: 0 }) : ''}</div></div>
+      ${fTog('Pengunjung boleh menutup iklan (✕)', b + 'closable')}</div>`;
+  }
+  function vAds() {
+    const A = S().ads, items = A.items || [], live = items.filter((a) => AD_STATE(a)[0] === 'AKTIF').length;
+    return `<div class="grid2">
+      <div class="box wide"><h3>Iklan Promosi <button class="btn sm acc" data-a="ad-add">+ IKLAN BARU</button></h3>
+        <p class="hint">Pasang banner/kartu promosi di 6 tempat: atas halaman, bawah hero, atas katalog, di dalam grid produk, atas footer, dan melayang. Mau gambar banner, kartu teks, atau HTML sendiri — dengan jadwal tayang, target perangkat, dan tombol tutup. Beberapa iklan di penempatan yang sama bergantian otomatis (slider). Sedang tayang: <b>${live}</b> dari ${items.length}.</p>
+        ${fTog('Tampilkan semua iklan', 'settings.ads.enabled', 'Saklar utama — matikan untuk menyembunyikan semua iklan sekaligus')}
+        <div class="row3">${fText('Label pada iklan', 'settings.ads.label', { ph: 'IKLAN / SPONSORED / PROMO' })}${fTog('Tampilkan label', 'settings.ads.showLabel')}${fNum('Ganti slide tiap (detik)', 'settings.ads.rotateSec', { min: 3 })}</div></div>
+      ${items.map((a, i) => adBox(a, i, items.length)).join('') || '<div class="box wide"><p class="hint">Belum ada iklan. Klik “+ IKLAN BARU”.</p></div>'}</div>`;
+  }
+
+  /* ---------------- Pembayaran (QRIS, bank, e-wallet, COD) ---------------- */
+  function payAcc(k, m) {
+    const rows = (m.accounts || []).map((a, i) => `<div class="accrow">${fText(k === 'bank' ? 'Bank' : 'E-wallet', `settings.store.payment.${k}.accounts.${i}.bank`, { ph: k === 'bank' ? 'BCA / BRI / Mandiri' : 'DANA / OVO / GoPay' })}${fText('Nomor', `settings.store.payment.${k}.accounts.${i}.number`, { ph: '1234567890' })}${fText('Atas nama', `settings.store.payment.${k}.accounts.${i}.holder`)}${fTog('Aktif', `settings.store.payment.${k}.accounts.${i}.on`)}<button class="btn sm danger" data-a="pay-acc-del" data-k="${k}" data-i="${i}">✕</button></div>`).join('');
+    return `${rows || '<p class="hint dim">Belum ada rekening.</p>'}<button class="btn sm" data-a="pay-acc-add" data-k="${k}">+ TAMBAH ${k === 'bank' ? 'REKENING' : 'AKUN'}</button>`;
+  }
+  function vPayment() {
+    const P = S().store.payment, ms = T.payMethods();
+    const st = (k) => (P[k].on ? (T.payOk(k) ? '<span class="pill ok">TAMPIL DI TOKO</span>' : '<span class="pill no">LENGKAPI DATA</span>') : '<span class="pill">MATI</span>');
+    const common = (k) => `${fTog('Aktifkan metode ini', `settings.store.payment.${k}.on`)}<div class="row2">${fText('Nama tampil', `settings.store.payment.${k}.label`)}${fNum('Biaya tambahan (Rp, 0 = gratis)', `settings.store.payment.${k}.fee`, { min: 0 })}</div>${fArea('Keterangan untuk pembeli', `settings.store.payment.${k}.note`, { rows: 2 })}`;
+    return `<div class="grid2">
+      <div class="box wide"><h3>Pengaturan Pembayaran ${ms.length ? `<span class="pill ok">${ms.length} METODE AKTIF</span>` : '<span class="pill">TIDAK ADA</span>'}</h3>
+        <p class="hint">Pembeli memilih metode di keranjang; instruksi bayar (QRIS, nomor rekening, nominal) tampil di dialog setelah checkout dan ikut di pesan/struk. Metode dengan data belum lengkap otomatis disembunyikan. Pembayaran dikonfirmasi manual: pembeli mengirim bukti bayar lewat chat, lalu kamu tandai <b>LUNAS</b> di tab Pesanan.</p>
+        ${fTog('Tampilkan pilihan pembayaran', 'settings.store.payment.enabled', 'Saklar utama semua metode pembayaran')}${fTog('Pembeli wajib memilih metode', 'settings.store.payment.required')}
+        <div class="row2">${fTog('Tambah kode unik 1–999 ke total', 'settings.store.payment.uniqueCode', 'Memudahkan mencocokkan transfer yang masuk (tidak untuk COD)')}${fNum('Kode unik maksimal', 'settings.store.payment.uniqueMax', { min: 9 })}</div>
+        ${fArea('Pesan konfirmasi pembayaran', 'settings.store.payment.proofNote', { rows: 2 })}</div>
+      <div class="box wide"><h3>QRIS ${st('qris')}</h3>${common('qris')}${fImage('Gambar QRIS (unggah dari bank / aplikasi e-wallet)', 'settings.store.payment.qris.image', { max: 1400, alpha: true })}${fText('Nama merchant', 'settings.store.payment.qris.merchant', { ph: 'cth: TRSH STORE' })}
+        <p class="hint">QRIS statis: pembeli memindai lalu mengetik nominal sesuai total (ditampilkan besar + tombol salin). Gambar disimpan sebagai PNG agar tetap tajam dan bisa dipindai.</p></div>
+      <div class="box wide"><h3>Transfer Bank ${st('bank')}</h3>${common('bank')}${payAcc('bank', P.bank)}</div>
+      <div class="box wide"><h3>E-Wallet (DANA, OVO, GoPay, dll) ${st('ewallet')}</h3>${common('ewallet')}${payAcc('ewallet', P.ewallet)}</div>
+      <div class="box"><h3>COD ${st('cod')}</h3>${common('cod')}</div>
+      <div class="box"><h3>Metode Lain ${st('other')}</h3>${common('other')}<p class="hint">Cth: bayar di toko, kartu kredit via link, cicilan, dll — tulis caranya di keterangan.</p></div></div>`;
+  }
+
+  /* ---------------- Pesanan (lanjutan) ---------------- */
+  const PAYST = [['unpaid', 'BELUM BAYAR'], ['pending', 'MENUNGGU VERIFIKASI'], ['paid', 'LUNAS'], ['cod', 'COD'], ['refund', 'DIKEMBALIKAN']];
+  const COURIERS = ['', 'JNE', 'J&T', 'SiCepat', 'AnterAja', 'Ninja Xpress', 'ID Express', 'Pos Indonesia', 'TIKI', 'Gojek', 'Grab', 'Lalamove', 'Kurir toko', 'Ambil di tempat', 'Lainnya'];
+  let opay = 'all', oq = '', odf = '', odt = '', osort = 'new';
+  const oCust = (o) => (o.meta && o.meta.customer) || {};
+  const oPay = (o) => (o.meta && o.meta.payment) || null;
+  const payStatus = (o) => { const p = oPay(o); if (p && p.status) return p.status; return o.status === 'paid' || o.status === 'shipped' || o.status === 'done' ? 'paid' : 'unpaid'; };
+  const stLabel = (arr, k) => (arr.find((x) => x[0] === k) || [k, k])[1];
+  function updOrder(id, fn, log) {
+    const o = T.orders.list().find((x) => x.id === id); if (!o) return;
+    const meta = JSON.parse(JSON.stringify(o.meta || {})), patch = { meta };
+    fn(meta, patch, o);
+    if (log) meta.log = (meta.log || []).concat([{ t: Date.now(), s: log }]).slice(-25);
+    T.orders.update(id, patch); flashSaved(); refreshOrders();
+  }
+  function waMsg(o) {
+    const c = oCust(o), p = oPay(o), sh = ((o.meta && o.meta.ship) || {});
+    let t = `Halo ${c.name || 'Kak'}, terima kasih sudah order di ${S().brand.fullName} (${o.id}) senilai ${T.money(p && p.due ? p.due : o.total)}.`;
+    const ps = payStatus(o);
+    if (o.status === 'cancel') t += ' Mohon maaf, pesanan ini dibatalkan.';
+    else if (o.status === 'shipped' || o.status === 'done') t += ` Pesanan sudah dikirim${sh.courier ? ' via ' + sh.courier : ''}${sh.resi ? ', no. resi: ' + sh.resi : ''}. Terima kasih!`;
+    else if (ps === 'paid' || ps === 'cod') t += ' Pembayaran sudah kami terima, pesanan segera diproses.';
+    else t += ' Mohon selesaikan pembayaran dan kirim bukti transfernya di chat ini ya.';
+    return t;
+  }
+  function orderStatsHTML() {
+    const all = T.orders.list(), live = all.filter((o) => o.status !== 'cancel');
+    const sum = (a) => a.reduce((x, o) => x + (Number(o.total) || 0), 0), day0 = new Date(); day0.setHours(0, 0, 0, 0);
+    const paid = live.filter((o) => payStatus(o) === 'paid'), today = live.filter((o) => o.time >= day0.getTime());
+    const waitPay = live.filter((o) => ['unpaid', 'pending'].indexOf(payStatus(o)) >= 0 && o.status !== 'done'), toShip = live.filter((o) => (payStatus(o) === 'paid' || payStatus(o) === 'cod') && ['new', 'paid'].indexOf(o.status) >= 0);
+    const top = {}; live.forEach((o) => (o.items || []).forEach((it) => { top[it.name] = (top[it.name] || 0) + (Number(it.qty) || 0); }));
+    const topL = Object.keys(top).sort((a, b) => top[b] - top[a]).slice(0, 3);
+    const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(day0); d.setDate(d.getDate() - i); const a = d.getTime(), b = a + 864e5; days.push({ d, v: sum(live.filter((o) => o.time >= a && o.time < b)) }); }
+    const mx = Math.max(1, Math.max.apply(null, days.map((x) => x.v)));
+    return `<div class="stats ostats">
+      <div class="stat"><span class="mono dim">TOTAL PESANAN</span><b>${all.length}</b></div>
+      <div class="stat"><span class="mono dim">OMZET</span><b style="font-size:22px">${T.money(sum(live))}</b></div>
+      <div class="stat"><span class="mono dim">SUDAH LUNAS</span><b style="font-size:22px">${T.money(sum(paid))}</b></div>
+      <div class="stat"><span class="mono dim">HARI INI</span><b>${today.length}</b><small class="dim">${T.money(sum(today))}</small></div>
+      <div class="stat"><span class="mono dim">MENUNGGU BAYAR</span><b>${waitPay.length}</b></div>
+      <div class="stat"><span class="mono dim">PERLU DIKIRIM</span><b>${toShip.length}</b></div>
+      <div class="stat"><span class="mono dim">RATA-RATA / ORDER</span><b style="font-size:22px">${T.money(live.length ? sum(live) / live.length : 0)}</b></div>
+      <div class="stat"><span class="mono dim">TERLARIS</span><b style="font-size:13px;line-height:1.4">${topL.length ? topL.map((n) => esc(n) + ' ×' + top[n]).join('<br>') : '—'}</b></div></div>
+      <div class="box ochart"><h3>Omzet 14 Hari Terakhir</h3><div class="bars">${days.map((x) => `<div class="barc" title="${x.d.toLocaleDateString('id-ID')}: ${esc(T.money(x.v))}"><i style="height:${Math.max(2, Math.round(x.v / mx * 100))}%"></i><small>${x.d.getDate()}</small></div>`).join('')}</div></div>`;
+  }
+  function filteredOrders() {
+    let a = T.orders.list().slice();
+    if (ofilter !== 'all') a = a.filter((x) => x.status === ofilter);
+    if (opay !== 'all') a = a.filter((x) => payStatus(x) === opay);
+    if (oq.trim()) { const q = oq.trim().toLowerCase(); a = a.filter((x) => { const c = oCust(x), p = oPay(x), sh = ((x.meta && x.meta.ship) || {}); return [x.id, c.name, c.phone, c.email, c.address, p && p.label, sh.resi, (x.items || []).map((i) => i.name).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0; }); }
+    if (odf) { const t = new Date(odf + 'T00:00:00').getTime(); a = a.filter((x) => x.time >= t); }
+    if (odt) { const t = new Date(odt + 'T23:59:59').getTime(); a = a.filter((x) => x.time <= t); }
+    if (osort === 'old') a.sort((x, y) => x.time - y.time); else if (osort === 'big') a.sort((x, y) => y.total - x.total); else a.sort((x, y) => y.time - x.time);
+    return a;
+  }
+  function orderCard(x) {
+    const c = oCust(x), p = oPay(x), m = x.meta || {}, sh = (m.ship || {}), ps = payStatus(x);
+    const items = (x.items || []).map((it) => `<li class="oit">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy">` : `<i>${esc(String(it.name || '?').charAt(0))}</i>`}<span><b>${esc(it.name)}</b>${it.size ? ' <small>[' + esc(it.size) + ']</small>' : ''}${it.pre ? ' <span class="pill">PRE-ORDER</span>' : ''}<small class="mono dim">× ${it.qty} · ${T.money(it.price)}${it.orig && it.orig > it.price ? ` <s>${T.money(it.orig)}</s> −${Math.round((1 - it.price / it.orig) * 100)}%` : ''}</small></span><b class="r">${T.money(it.price * it.qty)}</b></li>`).join('');
+    const sumRows = [];
+    if (m.itemDiscount > 0) sumRows.push(['Diskon produk', '−' + T.money(m.itemDiscount)]);
+    if (m.voucher) sumRows.push(['Voucher ' + m.voucher, '−' + T.money(m.voucherDiscount || 0)]);
+    if (m.shipping > 0 && typeof m.shipping === 'number') sumRows.push(['Ongkir', T.money(m.shipping)]);
+    if (p && p.fee > 0) sumRows.push(['Biaya ' + p.label, T.money(p.fee)]);
+    if (p && p.unique > 0) sumRows.push(['Kode unik', '+' + p.unique]);
+    const wa = T.waNumber(c.phone || ''), waHref = wa.length >= 8 ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waMsg(x)) : '';
+    const mail = c.email ? 'mailto:' + c.email + '?subject=' + encodeURIComponent('Pesanan ' + x.id + ' — ' + S().brand.fullName) + '&body=' + encodeURIComponent(waMsg(x)) : '';
+    const chan = m.channel ? (T.CHANNELS.find((q) => q.k === m.channel) || {}).n || m.channel : '';
+    const log = (m.log || []).slice().reverse().slice(0, 6).map((l) => `<li><span class="mono dim">${new Date(l.t).toLocaleString('id-ID')}</span> ${esc(l.s)}</li>`).join('');
+    return `<div class="ord ordx" data-oid="${esc(x.id)}">
+      <div class="ord-h"><div><b>${esc(x.id)}</b> <span class="mono dim">${new Date(x.time).toLocaleString('id-ID')}</span> ${chan ? `<span class="pill">${esc(chan)}</span>` : ''}</div>
+        <div class="ord-ctl"><b>${T.money(x.total)}</b><select data-oa="st" data-id="${esc(x.id)}" aria-label="Status pesanan">${STATUS.map((s) => `<option value="${s[0]}" ${x.status === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select>
+          <select data-oa="ps" data-id="${esc(x.id)}" aria-label="Status pembayaran" class="ps-${ps}">${PAYST.map((s) => `<option value="${s[0]}" ${ps === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></div></div>
+      <div class="ord-g">
+        <div class="ob"><h4 class="mono">ITEM</h4><ul class="oits">${items}</ul>${sumRows.length ? `<div class="osum">${sumRows.map((r) => `<div><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join('')}</div>` : ''}<div class="osum tot"><div><span>TOTAL ${p ? 'BAYAR' : ''}</span><b>${T.money(x.total)}</b></div></div></div>
+        <div class="ob"><h4 class="mono">PELANGGAN</h4>${c.name || c.phone || c.email || c.address ? `<dl class="odl">${c.name ? `<dt>Nama</dt><dd>${esc(c.name)}</dd>` : ''}${c.phone ? `<dt>HP</dt><dd>${esc(c.phone)}</dd>` : ''}${c.email ? `<dt>Email</dt><dd>${esc(c.email)}</dd>` : ''}${c.address ? `<dt>Alamat</dt><dd>${esc(c.address)}</dd>` : ''}${c.note ? `<dt>Catatan</dt><dd>${esc(c.note)}</dd>` : ''}</dl>` : '<p class="hint dim">Pembeli tidak mengisi data kontak.</p>'}
+          <div class="pre" style="gap:6px;margin-top:8px">${waHref ? `<a class="btn sm acc" href="${esc(waHref)}" target="_blank" rel="noopener">✆ WHATSAPP</a>` : ''}${mail ? `<a class="btn sm" href="${esc(mail)}">✉ EMAIL</a>` : ''}${c.address ? `<button class="btn sm" data-a="o-copy" data-t="${esc([c.name, c.phone, c.address].filter(Boolean).join(' · '))}">SALIN ALAMAT</button>` : ''}</div></div>
+        <div class="ob"><h4 class="mono">PEMBAYARAN</h4>${p ? `<dl class="odl"><dt>Metode</dt><dd>${esc(p.label)}</dd><dt>Nominal</dt><dd>${T.money(p.due || x.total)}</dd>${p.unique ? `<dt>Kode unik</dt><dd>+${p.unique}</dd>` : ''}${p.paidAt ? `<dt>Dibayar</dt><dd>${new Date(p.paidAt).toLocaleString('id-ID')}</dd>` : ''}</dl>` : '<p class="hint dim">Tidak ada metode dipilih (pesanan lama / tanpa pembayaran).</p>'}</div>
+        <div class="ob"><h4 class="mono">PENGIRIMAN</h4><label class="f"><span>Kurir</span><select data-oa="courier" data-id="${esc(x.id)}">${COURIERS.map((k) => `<option value="${esc(k)}" ${sh.courier === k ? 'selected' : ''}>${k || '— pilih kurir —'}</option>`).join('')}</select></label>
+          <label class="f"><span>No. resi</span><input class="inp" data-oa="resi" data-id="${esc(x.id)}" value="${esc(sh.resi || '')}" placeholder="isi lalu tekan Enter / klik di luar"></label>${sh.resi ? `<a class="btn sm" href="https://cekresi.com/?noresi=${encodeURIComponent(sh.resi)}" target="_blank" rel="noopener">LACAK RESI ↗</a>` : ''}</div>
+      </div>
+      <div class="ord-f"><label class="f" style="flex:1"><span>Catatan internal (tidak terlihat pembeli)</span><textarea class="inp" rows="2" data-oa="note" data-id="${esc(x.id)}">${esc(m.adminNote || '')}</textarea></label>
+        <div class="pre" style="gap:6px;align-self:flex-end"><button class="btn sm" data-a="o-inv" data-id="${esc(x.id)}">🖨 CETAK INVOICE</button><button class="btn sm danger" data-a="o-del" data-id="${esc(x.id)}">HAPUS</button></div></div>
+      ${log ? `<details class="olog"><summary class="mono dim">RIWAYAT PERUBAHAN</summary><ul>${log}</ul></details>` : ''}</div>`;
+  }
+  const orderCards = () => { const a = filteredOrders(); return a.length ? a.map(orderCard).join('') : '<div class="empty">' + (T.orders.list().length ? 'Tidak ada pesanan yang cocok dengan filter.' : 'Belum ada pesanan.<br><span class="dim">Pesanan tercatat saat pembeli menekan Checkout di toko' + (T.remote ? '' : ' (browser yang sama)') + '.</span>') + '</div>'; };
+  function refreshOrders() { const l = $('#olist'), s = $('#ostats'); if (l) l.innerHTML = orderCards(); if (s) s.innerHTML = orderStatsHTML(); const n = $('#ocount'); if (n) n.textContent = filteredOrders().length + ' pesanan'; }
+  function invoiceHTML(o) {
+    const c = oCust(o), p = oPay(o), m = o.meta || {}, sh = (m.ship || {}), b = S().brand;
+    const rows = (o.items || []).map((it) => `<tr><td>${esc(it.name)}${it.size ? ' [' + esc(it.size) + ']' : ''}</td><td class="r">${it.qty}</td><td class="r">${esc(T.money(it.price))}</td><td class="r">${esc(T.money(it.price * it.qty))}</td></tr>`).join('');
+    const ex = [];
+    if (m.itemDiscount > 0) ex.push(['Diskon produk', '−' + T.money(m.itemDiscount)]);
+    if (m.voucher) ex.push(['Voucher ' + m.voucher, '−' + T.money(m.voucherDiscount || 0)]);
+    if (typeof m.shipping === 'number' && m.shipping > 0) ex.push(['Ongkir', T.money(m.shipping)]);
+    if (p && p.fee > 0) ex.push(['Biaya ' + p.label, T.money(p.fee)]);
+    if (p && p.unique > 0) ex.push(['Kode unik', '+' + p.unique]);
+    return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Invoice ${esc(o.id)}</title><style>
+      *{box-sizing:border-box}body{font:14px/1.5 Arial,Helvetica,sans-serif;color:#111;margin:0;padding:36px;max-width:780px;margin-inline:auto}
+      h1{font-size:28px;margin:0 0 2px;letter-spacing:-.02em}.mut{color:#666}.row{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+      table{width:100%;border-collapse:collapse;margin:22px 0 8px}th{text-align:left;font-size:11px;letter-spacing:.1em;color:#666;border-bottom:2px solid #111;padding:8px 6px}td{padding:10px 6px;border-bottom:1px solid #ddd}.r{text-align:right}
+      .tot td{font-weight:700;font-size:16px;border-bottom:0;border-top:2px solid #111}.box{background:#f5f5f2;padding:12px 14px;margin-top:14px}h3{font-size:11px;letter-spacing:.14em;margin:0 0 6px;color:#666}
+      .stamp{display:inline-block;border:2px solid;padding:4px 10px;font-weight:700;letter-spacing:.14em;transform:rotate(-4deg);margin-top:10px}.paid{color:#0a7a2f}.unpaid{color:#c0392b}
+      @media print{body{padding:0}button{display:none}}</style></head><body>
+      <div class="row"><div><h1>${esc(b.fullName)}</h1><div class="mut">${esc(b.tagline)}</div></div><div style="text-align:right"><b>INVOICE</b><br>${esc(o.id)}<br><span class="mut">${esc(new Date(o.time).toLocaleString('id-ID'))}</span></div></div>
+      <div class="row"><div class="box" style="flex:1"><h3>DITUJUKAN KEPADA</h3>${esc(c.name || '—')}<br>${esc(c.phone || '')}${c.email ? '<br>' + esc(c.email) : ''}${c.address ? '<br>' + esc(c.address) : ''}</div>
+        <div class="box" style="flex:1"><h3>PEMBAYARAN & PENGIRIMAN</h3>${p ? esc(p.label) : 'Belum dipilih'}<br>Status: <b>${esc(stLabel(PAYST, payStatus(o)))}</b>${sh.courier ? '<br>Kurir: ' + esc(sh.courier) + (sh.resi ? ' · Resi ' + esc(sh.resi) : '') : ''}</div></div>
+      <table><thead><tr><th>ITEM</th><th class="r">QTY</th><th class="r">HARGA</th><th class="r">SUBTOTAL</th></tr></thead><tbody>${rows}${ex.map((r) => `<tr><td colspan="3" class="r mut">${esc(r[0])}</td><td class="r">${esc(r[1])}</td></tr>`).join('')}<tr class="tot"><td colspan="3" class="r">TOTAL</td><td class="r">${esc(T.money(o.total))}</td></tr></tbody></table>
+      ${c.note ? `<div class="box"><h3>CATATAN PEMBELI</h3>${esc(c.note)}</div>` : ''}
+      <div class="stamp ${payStatus(o) === 'paid' ? 'paid' : 'unpaid'}">${payStatus(o) === 'paid' ? 'LUNAS' : 'BELUM LUNAS'}</div>
+      <p class="mut" style="margin-top:28px">${esc(S().store.checkout.receiptNote || 'Terima kasih sudah berbelanja!')}</p><button onclick="window.print()">Cetak</button><script>setTimeout(function(){window.print()},400)<\/script></body></html>`;
   }
   function vOrders() {
     const all = T.orders.list(), subs = db().subscribers;
-    const o = ofilter === 'all' ? all : all.filter((x) => x.status === ofilter);
     const chips = [['all', 'SEMUA']].concat(STATUS).map((c) => `<button class="sw ${ofilter === c[0] ? 'on' : ''}" data-a="o-f" data-s="${c[0]}">${c[1]} <small class="dim">${c[0] === 'all' ? all.length : all.filter((x) => x.status === c[0]).length}</small></button>`).join('');
-    return `<div class="bar"><div class="pre" style="flex:1">${chips}</div><button class="btn" data-a="o-csv">EXPORT CSV</button><button class="btn danger" data-a="o-clear">HAPUS SEMUA</button></div>
-      <div class="tbl">${o.length ? o.map((x) => `<div class="ord"><div class="ord-h"><div><b>${esc(x.id)}</b> <span class="mono dim">${new Date(x.time).toLocaleString('id-ID')}</span></div>
-        <div style="display:flex;gap:8px;align-items:center"><b>${T.money(x.total)}</b><select data-a="o-st" data-id="${esc(x.id)}">${STATUS.map((s) => `<option value="${s[0]}" ${x.status === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select><button class="btn sm danger" data-a="o-del" data-id="${esc(x.id)}">✕</button></div></div>
-        ${orderLines(x)}</div>`).join('') : '<div class="empty">' + (all.length ? 'Tidak ada pesanan dengan status ini.' : 'Belum ada pesanan.<br><span class="dim">Pesanan tercatat saat pembeli menekan Checkout di toko' + (T.remote ? '' : ' (browser yang sama)') + '.</span>') + '</div>'}</div>
+    const pchips = [['all', 'SEMUA BAYAR']].concat(PAYST).map((c) => `<button class="sw ${opay === c[0] ? 'on' : ''}" data-a="o-p" data-s="${c[0]}">${c[1]} <small class="dim">${c[0] === 'all' ? all.length : all.filter((x) => payStatus(x) === c[0]).length}</small></button>`).join('');
+    return `<div id="ostats">${orderStatsHTML()}</div>
+      <div class="box ofilt"><div class="pre">${chips}</div><div class="pre">${pchips}</div>
+        <div class="ofr"><label class="f" style="flex:2;min-width:180px"><span>Cari (ID, nama, HP, email, alamat, produk, resi)</span><input class="inp" id="oq" value="${esc(oq)}" placeholder="ketik untuk mencari…"></label>
+          <label class="f"><span>Dari tanggal</span><input class="inp" type="date" id="odf" value="${esc(odf)}"></label><label class="f"><span>Sampai</span><input class="inp" type="date" id="odt" value="${esc(odt)}"></label>
+          <label class="f"><span>Urutkan</span><select id="osort"><option value="new" ${osort === 'new' ? 'selected' : ''}>Terbaru</option><option value="old" ${osort === 'old' ? 'selected' : ''}>Terlama</option><option value="big" ${osort === 'big' ? 'selected' : ''}>Total terbesar</option></select></label></div>
+        <div class="bar" style="margin:0"><span class="mono dim" id="ocount">${filteredOrders().length} pesanan</span><span style="flex:1"></span><button class="btn" data-a="o-csv">EXPORT CSV</button><button class="btn danger" data-a="o-clear">HAPUS SEMUA</button></div></div>
+      <div class="tbl" id="olist">${orderCards()}</div>
       <div class="box" style="margin-top:18px"><h3>Subscriber Newsletter (${subs.length}) <button class="btn sm" data-a="s-csv">EXPORT</button></h3>${subs.length ? subs.map((s) => `<div class="tg" style="cursor:default"><span><b>${esc(s.email)}</b><small>${new Date(s.time).toLocaleString('id-ID')}</small></span></div>`).join('') : '<p class="hint">Belum ada subscriber.</p>'}</div>`;
   }
 
@@ -547,7 +713,7 @@
         : `<p class="hint"><b>Mode lokal</b> — data hanya di browser ini (${(T.size() / 1024).toFixed(0)} KB dari ±5000 KB). Isi <code>assets/js/config.js</code> untuk menghubungkan Supabase.</p>`}</div></div>`;
   }
 
-  const VIEWS = { checkout: vCheckout, maintenance: vMaintenance, dashboard: vDashboard, products: vProducts, categories: vCategories, promo: vPromo, social: vSocial, advanced: vAdvanced, appearance: vAppearance, content: vContent, features: vFeatures, orders: vOrders, system: vSystem };
+  const VIEWS = { ads: vAds, payment: vPayment, checkout: vCheckout, maintenance: vMaintenance, dashboard: vDashboard, products: vProducts, categories: vCategories, promo: vPromo, social: vSocial, advanced: vAdvanced, appearance: vAppearance, content: vContent, features: vFeatures, orders: vOrders, system: vSystem };
 
   function render() {
     const t = TABS.find((x) => x[0] === tab) || TABS[0];
@@ -602,8 +768,16 @@
       const r = new FileReader();
       r.onload = () => { try { T.importJSON(r.result); toast('IMPORT BERHASIL ✦'); render(); } catch (err) { toast('File tidak valid'); } };
       r.readAsText(f);
-    } else if (el.matches('select[data-a="o-st"]')) {
-      T.orders.update(el.dataset.id, { status: el.value }); flashSaved();
+    } else if (el.id === 'odf' || el.id === 'odt' || el.id === 'osort') {
+      if (el.id === 'odf') odf = el.value; else if (el.id === 'odt') odt = el.value; else osort = el.value;
+      refreshOrders();
+    } else if (el.dataset && el.dataset.oa) {
+      const id = el.dataset.id, a = el.dataset.oa, v = el.value;
+      if (a === 'st') updOrder(id, (m, patch) => { patch.status = v; }, 'Status pesanan → ' + stLabel(STATUS, v));
+      else if (a === 'ps') updOrder(id, (m, patch, o) => { const pay = m.payment = m.payment || { method: '', label: '', fee: 0, unique: 0, due: o.total }; pay.status = v; if (v === 'paid') { pay.paidAt = Date.now(); if (o.status === 'new') patch.status = 'paid'; } }, 'Pembayaran → ' + stLabel(PAYST, v));
+      else if (a === 'courier') updOrder(id, (m) => { m.ship = Object.assign({}, m.ship, { courier: v }); }, 'Kurir: ' + (v || '-'));
+      else if (a === 'resi') updOrder(id, (m, patch, o) => { m.ship = Object.assign({}, m.ship, { resi: v.trim() }); if (v.trim() && ['new', 'paid'].indexOf(o.status) >= 0) patch.status = 'shipped'; }, 'No. resi: ' + (v.trim() || '-'));
+      else if (a === 'note') updOrder(id, (m) => { m.adminNote = v.slice(0, 500); }, '');
     }
   });
 
@@ -619,6 +793,15 @@
       case 'go-products-new': go('products'); addProduct(); break;
       case 'go-categories': go('categories'); break;
       case 'go-promo': go('promo'); break;
+      case 'ad-add': T.update((x) => x.settings.ads.items.push({ id: T.uid('ad'), name: 'Iklan baru', on: true, place: 'catalog', type: 'text', title: 'JUDUL PROMO', text: 'Isi teks promosimu di sini.', cta: 'LIHAT', link: '#shop', image: '', imageMobile: '', html: '', bg: '', color: '', ratio: 'auto', start: '', end: '', device: 'all', newTab: false, closable: true, gridPos: 4 })); render(); flashSaved(); break;
+      case 'ad-del': ask('Hapus iklan ini?').then((ok) => { if (ok) { T.update((x) => x.settings.ads.items.splice(i, 1)); render(); flashSaved(); } }); break;
+      case 'ad-dup': T.update((x) => { const c = JSON.parse(JSON.stringify(x.settings.ads.items[i])); c.id = T.uid('ad'); c.name = (c.name || 'Iklan') + ' (salinan)'; x.settings.ads.items.splice(i + 1, 0, c); }); render(); flashSaved(); break;
+      case 'ad-up': case 'ad-dn': T.update((x) => { const arr = x.settings.ads.items, j = a === 'ad-up' ? i - 1 : i + 1; if (j < 0 || j >= arr.length) return; arr.splice(j, 0, arr.splice(i, 1)[0]); }); render(); flashSaved(); break;
+      case 'pay-acc-add': T.update((x) => { const m = x.settings.store.payment[el.dataset.k]; m.accounts = m.accounts || []; m.accounts.push({ id: T.uid('a'), bank: '', number: '', holder: '', on: true }); }); render(); flashSaved(); break;
+      case 'pay-acc-del': T.update((x) => x.settings.store.payment[el.dataset.k].accounts.splice(i, 1)); render(); flashSaved(); break;
+      case 'o-p': opay = el.dataset.s; render(); break;
+      case 'o-copy': navigator.clipboard && navigator.clipboard.writeText(el.dataset.t).then(() => toast('ALAMAT DISALIN ✦'), () => toast('GAGAL MENYALIN')); break;
+      case 'o-inv': { const o = T.orders.list().find((q) => q.id === el.dataset.id); if (!o) break; const w = window.open('', '_blank'); if (!w) { toast('POPUP DIBLOKIR — IZINKAN POPUP UNTUK MENCETAK'); break; } w.document.open(); w.document.write(invoiceHTML(o)); w.document.close(); break; }
       case 'go-checkout': go('checkout'); break;
       case 'alt-acc-clear': T.set('settings.theme.alt.accent', ''); render(); flashSaved(); break;
       case 'mt-prev': { document.body.classList.add('pv-on'); $('#pvFrame').src = 'index.html?preview=1&maint=1&t=' + Date.now(); break; }
@@ -717,8 +900,11 @@
       case 'o-del': ask('Hapus pesanan ini?').then((ok) => { if (ok) { T.orders.remove(el.dataset.id); render(); } }); break;
       case 'o-clear': ask('Hapus SEMUA pesanan?\nTindakan ini tidak bisa dibatalkan.').then((ok) => { if (ok) { T.orders.clear(); render(); } }); break;
       case 'o-csv': {
-        const rows = [['id', 'waktu', 'status', 'subtotal', 'diskon_produk', 'voucher', 'diskon_voucher', 'ongkir', 'total', 'item']].concat(T.orders.list().map((o) => { const m = o.meta || {}; return [o.id, new Date(o.time).toISOString(), o.status, m.subtotal || '', m.itemDiscount || 0, m.voucher || '', m.voucherDiscount || 0, m.shipping || 0, o.total, o.items.map((it) => `${it.name}${it.size ? ' [' + it.size + ']' : ''} x${it.qty} @${it.price}`).join(' | ')]; }));
-        dl('trsh-orders.csv', rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n'), 'text/csv'); break;
+        const rows = [['id', 'waktu', 'status_pesanan', 'status_bayar', 'metode_bayar', 'kode_unik', 'nama', 'hp', 'email', 'alamat', 'catatan_pembeli', 'kurir', 'resi', 'channel', 'subtotal', 'diskon_produk', 'voucher', 'diskon_voucher', 'ongkir', 'total', 'catatan_admin', 'item']].concat(filteredOrders().map((o) => {
+          const m = o.meta || {}, c = oCust(o), p = oPay(o) || {}, sh = m.ship || {};
+          return [o.id, new Date(o.time).toISOString(), o.status, stLabel(PAYST, payStatus(o)), p.label || '', p.unique || 0, c.name || '', c.phone || '', c.email || '', c.address || '', c.note || '', sh.courier || '', sh.resi || '', m.channel || '', m.subtotal || '', m.itemDiscount || 0, m.voucher || '', m.voucherDiscount || 0, typeof m.shipping === 'number' ? m.shipping : 0, o.total, m.adminNote || '', (o.items || []).map((it) => `${it.name}${it.size ? ' [' + it.size + ']' : ''} x${it.qty} @${it.price}`).join(' | ')];
+        }));
+        dl('trsh-pesanan-' + new Date().toISOString().slice(0, 10) + '.csv', '\ufeff' + rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n'), 'text/csv'); break;
       }
       case 's-csv': dl('trsh-subscribers.csv', 'email,waktu\n' + d.subscribers.map((s) => `${s.email},${new Date(s.time).toISOString()}`).join('\n'), 'text/csv'); break;
 
@@ -790,8 +976,14 @@
   else if (sessionStorage.getItem('trsh_auth') === '1') enter();
 
   /* perubahan dari tab lain (pesanan baru, subscriber) */
+  let lastOrd = null;
+  const beep = () => { try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.setValueAtTime(0.12, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.35); o.start(); o.stop(c.currentTime + 0.35); } catch (e) {} };
   T.on((_, src) => {
     if (src !== 'remote' || $('#app').hidden) return;
-    if (tab === 'dashboard' || tab === 'orders') render();
+    const n = T.orders.list().length;
+    if (lastOrd != null && n > lastOrd) { toast('PESANAN BARU ✦ (' + (n - lastOrd) + ')'); beep(); }
+    lastOrd = n;
+    if (tab === 'dashboard') render();
+    else if (tab === 'orders') { const ae = document.activeElement; if (!(ae && ae.closest && ae.closest('#olist'))) refreshOrders(); }
   });
 })();

@@ -24,7 +24,8 @@
     cart: ls('trsh_cart', []), wish: ls('trsh_wish', []), voucher: ls('trsh_voucher', ''), vInput: null,
     open: null, size: null, qty: 1, img: 0, first: true, adjusted: false, lastFocus: null,
     light: !!ls('trsh_light', false), recent: ls('trsh_recent', []), ck: null, scrambled: false,
-    cust: Object.assign({ name: '', phone: '', address: '', note: '' }, ls('trsh_cust', {})), chan: ls('trsh_chan', ''),
+    cust: Object.assign({ name: '', phone: '', email: '', address: '', note: '' }, ls('trsh_cust', {})), chan: ls('trsh_chan', ''),
+    pay: ls('trsh_pay', ''), optin: !!ls('trsh_optin', false), adTick: 0,
   };
   const cache = new WeakMap();
   const setHTML = (el, html) => { if (!el) return false; if (cache.get(el) === html) return false; cache.set(el, html); el.innerHTML = html; return true; };
@@ -202,7 +203,7 @@
     $('#wishN').textContent = st.wish.length;
     const plt = $('#plText'); if (plt) plt.textContent = s.brand.fullName; // preloader dihapus setelah selesai
     Object.keys(s.sections).forEach((k) => { const el = $('#' + k); if (el) el.hidden = !s.sections[k]; });
-    T.sectionOrder().forEach((k, i) => { const el = $('#' + k); if (el) el.style.order = i; });
+    T.sectionOrder().forEach((k, i) => { const el = $('#' + k); if (el) el.style.order = i * 2; if (k === 'hero') { const ah = $('#ad-hero'); if (ah) ah.style.order = i * 2 + 1; } });
 
     renderMaint();
     const tb = $('#themeBtn'); if (tb) { tb.hidden = !s.store.themeToggle; tb.textContent = st.light ? '☾' : '☀'; tb.setAttribute('aria-label', L('theme')); }
@@ -348,9 +349,10 @@
   }
   // satu ticker: countdown drop, countdown promo, dan deteksi harga berubah (diskon mulai/berakhir)
   let sig = '';
-  const pricingSig = () => D().products.map((p) => { const x = T.pricing(p); return x.price + (x.on ? '*' : ''); }).join(',') + '|' + (T.promoState().on ? 1 : 0) + '|' + (maintOn() ? 1 : 0);
+  const pricingSig = () => D().products.map((p) => { const x = T.pricing(p); return x.price + (x.on ? '*' : ''); }).join(',') + '|' + (T.promoState().on ? 1 : 0) + '|' + (maintOn() ? 1 : 0) + '|' + T.AD_PLACES.map((pl) => adsFor(pl[0]).map((a) => a.id).join(',')).join(';');
   setInterval(() => {
     tick();
+    st.adTick++; if (st.adTick % Math.max(3, Number((S().ads || {}).rotateSec) || 6) === 0) rotateAds();
     $$('[data-end]').forEach((el) => { el.textContent = left(Number(el.dataset.end) - Date.now()); });
     $$('[data-mend]').forEach((el) => {
       const ms = Math.max(0, Number(el.dataset.mend) - Date.now());
@@ -413,7 +415,7 @@
     $('#empty').textContent = L('noResult');
     $('#empty').hidden = list.length > 0;
     setHTML($('#more'), per > 0 && shown.length < list.length ? `<button class="btn" data-act="more">${esc(L('loadMore'))} <span>↓</span></button><p class="mono">${shown.length} / ${list.length}</p>` : '');
-    if (setHTML($('#grid'), shown.map(card).join(''))) reveal();
+    if (setHTML($('#grid'), gridAdCards(shown.map(card)).join(''))) reveal();
   }
   function card(p, i) {
     const s = S().store, im = imgs(p), out = !avail(p), x = T.pricing(p), pre = isPre(p);
@@ -659,7 +661,8 @@
     const fee = Math.max(0, Number(sh.shipFee) || 0), min = Math.max(0, Number(sh.freeShipMin) || 0);
     const free = v.ship || (min > 0 && after >= min);
     const shipping = fee > 0 && !free ? fee : 0;
-    return { lines, sub, orig, itemSave: orig - sub, v, after, fee, min, free, shipping, total: after + shipping, qty };
+    const pm = selectedPay(), payFee = pm ? pm.fee : 0;
+    return { lines, sub, orig, itemSave: orig - sub, v, after, fee, min, free, shipping, payFee, payM: pm, total: after + shipping + payFee, qty };
   }
   function addCart(pid, size, qty) {
     const p = prod(pid);
@@ -682,10 +685,11 @@
         <div class="li-r"><button class="rm" data-rm="${i}">${esc(L('remove'))}</button><span class="price${l.x.on ? ' sale' : ''}"><b>${money(l.line)}</b>${l.x.on && sh.showStrike ? `<s>${money(l.x.orig * l.c.qty)}</s>` : ''}</span></div></div>`;
     const ship = c.min > 0 ? (c.free ? `<p class="ship ok mono">✓ ${esc(L('shipping'))} ${esc(L('free'))}</p>` : `<div class="ship"><p class="mono">TAMBAH ${money(c.min - c.after)} LAGI UNTUK ${esc(L('shipping'))} ${esc(L('free'))}</p><i><u style="width:${Math.min(100, Math.round(c.after / c.min * 100))}%"></u></i></div>`) : '';
     const rows = [];
-    if (c.itemSave > 0 || c.v.disc > 0 || c.fee > 0) rows.push(`<div class="row"><span>${esc(L('subtotal'))}</span><span>${money(c.orig)}</span></div>`);
+    if (c.itemSave > 0 || c.v.disc > 0 || c.fee > 0 || c.payFee > 0) rows.push(`<div class="row"><span>${esc(L('subtotal'))}</span><span>${money(c.orig)}</span></div>`);
     if (c.itemSave > 0) rows.push(`<div class="row ok"><span>DISKON PRODUK</span><span>−${money(c.itemSave)}</span></div>`);
     if (c.v.disc > 0) rows.push(`<div class="row ok"><span>VOUCHER ${esc(c.v.code)}</span><span>−${money(c.v.disc)}</span></div>`);
     if (c.fee > 0) rows.push(`<div class="row"><span>${esc(L('shipping'))}</span><span>${c.shipping ? money(c.shipping) : esc(L('free'))}</span></div>`);
+    if (c.payFee > 0) rows.push(`<div class="row"><span>${esc(L('payFee', { m: c.payM.label }))}</span><span>${money(c.payFee)}</span></div>`);
     const vbox = sh.voucherBox ? `<div class="vbox"><div class="vrow"><input id="vIn" placeholder="${esc(L('voucher'))}" value="${esc(st.vInput != null ? st.vInput : st.voucher)}" autocomplete="off" spellcheck="false"><button data-act="vapply">${esc(L('apply'))}</button></div>${c.v.code ? `<p class="mono vmsg ${c.v.ok ? 'ok' : 'bad'}">${esc(c.v.msg)}${c.v.ok ? '' : ''} <button data-act="vclear" class="lnk">✕</button></p>` : ''}</div>` : '';
     setHTML($('#drawer'), `
       <div class="dr-h"><h3>${esc(L('yourBag'))} (${c.qty})</h3><button class="x" data-act="close" aria-label="Close">✕</button></div>
@@ -693,14 +697,27 @@
       ${c.lines.length ? `<div class="dr-f">${ship}${vbox}<div class="sum">${rows.join('')}</div><div class="tot"><span>${esc(L('total'))}</span><b>${money(c.total)}</b></div>
         ${closed ? `<p class="mono closed-note">${esc(sh.closedText)}</p>` : belowMin ? `<p class="mono closed-note">MIN. ORDER ${money(sh.minOrder)}</p>` : ''}
         ${sh.shipNote ? `<p class="mono dim">${esc(sh.shipNote)}</p>` : ''}
-        ${custForm()}${channelButtons(closed || belowMin)}</div>` : ''}`);
+        ${custForm()}${payBox()}${channelButtons(closed || belowMin)}</div>` : ''}`);
   }
   /* ---------------- checkout: banyak channel + struk gambar ---------------- */
+  const PAYI = { qris: '▦', bank: '≣', ewallet: '◎', cod: '☑', other: '…' };
+  const uniqKind = (k) => k === 'qris' || k === 'bank' || k === 'ewallet';
+  function selectedPay() { const ms = T.payMethods(); return ms.find((m) => m.k === st.pay) || (ms.length === 1 ? ms[0] : null); }
+  function payBox() {
+    const ms = T.payMethods(), pay = S().store.payment || {};
+    if (!ms.length) return '';
+    const sel = selectedPay();
+    return `<div class="paybox"><p class="mono lab">${esc(L('payment'))}${pay.required ? ' *' : ''}</p>
+      <div class="pays">${ms.map((m) => `<button type="button" class="pay ${sel && sel.k === m.k ? 'on' : ''}" data-pay="${m.k}" aria-pressed="${!!(sel && sel.k === m.k)}"><i>${PAYI[m.k] || '·'}</i><span><b>${esc(m.label)}</b>${m.fee > 0 ? `<small>+ ${money(m.fee)}</small>` : ''}</span></button>`).join('')}</div>
+      ${sel && sel.note ? `<p class="mono dim pnote">${esc(sel.note)}</p>` : ''}${sel && pay.uniqueCode && uniqKind(sel.k) ? `<p class="mono dim pnote">+ ${esc(L('unique')).toLowerCase()} (3 digit) ditambahkan saat checkout agar pembayaranmu mudah dikenali.</p>` : ''}</div>`;
+  }
   function custForm() {
     const ck = S().store.checkout || {}, cu = st.cust;
-    const f = (k, on, req, lab, type) => !on ? '' : `<label class="cf"><span class="mono">${esc(L(lab))}${req ? ' *' : ''}</span>${type === 'area' ? `<textarea data-cust="${k}" rows="2" autocomplete="street-address">${esc(cu[k])}</textarea>` : `<input data-cust="${k}" type="${type}" value="${esc(cu[k])}" autocomplete="${k === 'name' ? 'name' : 'tel'}">`}</label>`;
-    const html = f('name', ck.askName, ck.requireName, 'name', 'text') + f('phone', ck.askPhone, ck.requirePhone, 'phone', 'tel') + f('address', ck.askAddress, ck.requireAddress, 'address', 'area') + f('note', ck.askNote, false, 'note', 'area');
-    return html ? `<div class="cform">${html}</div>` : '';
+    const f = (k, on, req, lab, type, ac) => !on ? '' : `<label class="cf"><span class="mono">${esc(L(lab))}${req ? ' *' : ''}</span>${type === 'area' ? `<textarea data-cust="${k}" rows="2" autocomplete="${ac}">${esc(cu[k])}</textarea>` : `<input data-cust="${k}" type="${type}" value="${esc(cu[k])}" autocomplete="${ac}" ${k === 'email' ? 'inputmode="email"' : ''}>`}</label>`;
+    const html = f('name', ck.askName, ck.requireName, 'name', 'text', 'name') + f('phone', ck.askPhone, ck.requirePhone, 'phone', 'tel', 'tel') + f('email', ck.askEmail, ck.requireEmail, 'email', 'email', 'email')
+      + f('address', ck.askAddress, ck.requireAddress, 'address', 'area', 'street-address') + f('note', ck.askNote, false, 'note', 'area', 'off');
+    const opt = ck.askEmail && ck.optin ? `<label class="cf-chk"><input type="checkbox" data-optin ${st.optin ? 'checked' : ''}> <span>${esc(L('optin'))}</span></label>` : '';
+    return html ? `<div class="cform">${html}${opt}</div>` : '';
   }
   function channelButtons(disabled) {
     const chans = T.channelList(), dis = disabled ? 'disabled' : '';
@@ -713,7 +730,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(() => true, () => fb());
     return Promise.resolve(fb());
   }
-  function buildMessage(c, id, name) {
+  function buildMessage(c, id, name, pay) {
     const sh = S().store, ck = sh.checkout || {}, cu = st.cust, mode = ck.image || 'off', links = mode === 'links' || mode === 'both';
     const txt = c.lines.map((l) => {
       let t = `- ${l.p.name}${l.c.size ? ' [' + l.c.size + ']' : ''} x${l.c.qty} = ${money(l.line)}${l.x.on ? ` (diskon ${l.x.pct}%)` : ''}${isPre(l.p) ? ' [PRE-ORDER' + (l.p.preorder.eta ? ', est. ' + l.p.preorder.eta : '') + ']' : ''}`;
@@ -721,17 +738,21 @@
       return t;
     }).join('\n');
     const sum = [];
-    if (c.itemSave > 0 || c.v.disc > 0 || c.fee > 0) sum.push('Subtotal: ' + money(c.orig));
+    if (c.itemSave > 0 || c.v.disc > 0 || c.fee > 0 || c.payFee > 0) sum.push('Subtotal: ' + money(c.orig));
     if (c.itemSave > 0) sum.push('Diskon produk: -' + money(c.itemSave));
     if (c.v.disc > 0) sum.push('Voucher ' + c.v.code + ': -' + money(c.v.disc));
     if (c.fee > 0) sum.push('Ongkir: ' + (c.shipping ? money(c.shipping) : 'GRATIS'));
+    if (c.payFee > 0) sum.push('Biaya ' + c.payM.label + ': ' + money(c.payFee));
+    if (pay.uniq > 0) sum.push('Kode unik: +' + pay.uniq);
+    if (c.payM) sum.push('Pembayaran: ' + c.payM.label);
     const sumText = sum.join('\n');
     const cl = [];
     if (ck.askName && cu.name.trim()) cl.push('Nama: ' + cu.name.trim());
     if (ck.askPhone && cu.phone.trim()) cl.push('No. HP: ' + cu.phone.trim());
+    if (ck.askEmail && cu.email.trim()) cl.push('Email: ' + cu.email.trim());
     if (ck.askAddress && cu.address.trim()) cl.push('Alamat: ' + cu.address.trim());
     if (ck.askNote && cu.note.trim()) cl.push('Catatan: ' + cu.note.trim());
-    const asked = ck.askName || ck.askPhone || ck.askAddress || ck.askNote;
+    const asked = ck.askName || ck.askPhone || ck.askEmail || ck.askAddress || ck.askNote;
     const customer = asked ? cl.join('\n') : 'Nama:\nAlamat:\nCatatan:';
     let tpl = String(sh.template || '{items}\n{summary}\nTotal: {total}\n\n{customer}');
     if (tpl.indexOf('{summary}') < 0 && sumText) tpl = tpl.split('{items}').join('{items}\n' + sumText);
@@ -741,8 +762,9 @@
     const fill = (t) => t.split('{items}').join(txt).split('{summary}').join(sumText).split('{customer}').join(customer)
       .split('{subtotal}').join(money(c.sub)).split('{discount}').join(money(c.itemSave + c.v.disc))
       .split('{shipping}').join(c.shipping ? money(c.shipping) : L('free')).split('{voucher}').join(c.v.ok ? c.v.code : '-')
-      .split('{orderId}').join(id).split('{total}').join(money(c.total)).split('{brand}').join(S().brand.fullName)
-      .split('{name}').join(cu.name.trim()).split('{phone}').join(cu.phone.trim()).split('{address}').join(cu.address.trim()).split('{note}').join(cu.note.trim()).split('{channel}').join(name);
+      .split('{orderId}').join(id).split('{total}').join(money(pay.due)).split('{brand}').join(S().brand.fullName)
+      .split('{payment}').join(c.payM ? c.payM.label : '-').split('{unique}').join(pay.uniq ? String(pay.uniq) : '-')
+      .split('{name}').join(cu.name.trim()).split('{phone}').join(cu.phone.trim()).split('{email}').join(cu.email.trim()).split('{address}').join(cu.address.trim()).split('{note}').join(cu.note.trim()).split('{channel}').join(name);
     return { msg: fill(tpl), subject: fill(String(ck.emailSubject || 'Pesanan {orderId} — {brand}')) };
   }
   function openChannel(k, msg, subject) {
@@ -771,26 +793,32 @@
     return out;
   }
   async function makeReceipt(o) {
-    const s = S(), c = o.c, W = 900, P = 48, RH = 132, ck = s.store.checkout || {}, cu = st.cust;
+    const s = S(), c = o.c, pay = o.pay, W = 900, P = 48, RH = 132, ck = s.store.checkout || {}, cu = st.cust;
     const sans = "Inter,'Segoe UI',system-ui,-apple-system,Roboto,sans-serif", mono = "ui-monospace,Menlo,Consolas,'Courier New',monospace";
     const disp = (getComputedStyle(document.documentElement).getPropertyValue('--f-display') || '').trim() || sans;
     const accent = s.theme.accent || '#c6ff2e', onAcc = T.contrast(accent);
-    const imgsLoaded = await Promise.all(c.lines.map((l) => loadImg(imgs(l.p)[0])));
+    const qrSrc = c.payM && c.payM.k === 'qris' ? T.safeImg(c.payM.m.image) : '';
+    const [imgsLoaded, qrImg] = await Promise.all([Promise.all(c.lines.map((l) => loadImg(imgs(l.p)[0]))), qrSrc ? loadImg(qrSrc) : Promise.resolve(null)]);
     const sums = [];
-    if (c.itemSave > 0 || c.v.disc > 0 || c.fee > 0) sums.push([L('subtotal'), money(c.orig)]);
+    if (c.itemSave > 0 || c.v.disc > 0 || c.fee > 0 || c.payFee > 0) sums.push([L('subtotal'), money(c.orig)]);
     if (c.itemSave > 0) sums.push(['DISKON PRODUK', '−' + money(c.itemSave)]);
     if (c.v.disc > 0) sums.push(['VOUCHER ' + c.v.code, '−' + money(c.v.disc)]);
     if (c.fee > 0) sums.push([L('shipping'), c.shipping ? money(c.shipping) : L('free')]);
+    if (c.payFee > 0) sums.push([L('payFee', { m: c.payM.label }), money(c.payFee)]);
+    if (pay.uniq > 0) sums.push([L('unique'), '+' + pay.uniq]);
+    if (c.payM) sums.push([L('payment'), c.payM.label]);
     const cl = [];
     if (ck.askName && cu.name.trim()) cl.push([L('name'), cu.name.trim()]);
     if (ck.askPhone && cu.phone.trim()) cl.push([L('phone'), cu.phone.trim()]);
+    if (ck.askEmail && cu.email.trim()) cl.push([L('email'), cu.email.trim()]);
     if (ck.askAddress && cu.address.trim()) cl.push([L('address'), cu.address.trim()]);
     if (ck.askNote && cu.note.trim()) cl.push([L('note'), cu.note.trim()]);
     const cv = document.createElement('canvas'), measure = cv.getContext('2d');
     measure.font = '500 22px ' + sans;
     const clLines = cl.map((r) => wrapLines(measure, r[1], W - P * 2 - 190, 3));
     const clH = cl.length ? 60 + clLines.reduce((a, x) => a + Math.max(1, x.length) * 32 + 8, 0) : 0;
-    const H = 190 + c.lines.length * RH + 30 + sums.length * 40 + 100 + clH + 120;
+    const qrH = qrImg ? 420 : 0;
+    const H = 190 + c.lines.length * RH + 30 + sums.length * 40 + 100 + clH + qrH + 120;
     cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
@@ -820,12 +848,18 @@
     y += 18;
     sums.forEach((r) => { g.fillStyle = '#6b6b70'; g.font = '500 22px ' + mono; g.fillText(r[0], P, y); g.textAlign = 'right'; g.fillStyle = '#0c0c0e'; g.fillText(r[1], W - P, y); g.textAlign = 'left'; y += 40; });
     y += 12; g.fillStyle = accent; g.fillRect(P, y - 4, W - P * 2, 78);
-    g.fillStyle = onAcc; g.font = '700 24px ' + mono; g.fillText(String(L('total')).toUpperCase(), P + 22, y + 46);
-    g.textAlign = 'right'; g.font = '800 38px ' + sans; g.fillText(money(c.total), W - P - 22, y + 50); g.textAlign = 'left'; y += 112;
+    g.fillStyle = onAcc; g.font = '700 24px ' + mono; g.fillText(String(pay.uniq > 0 || c.payM ? L('payTotal') : L('total')).toUpperCase(), P + 22, y + 46);
+    g.textAlign = 'right'; g.font = '800 38px ' + sans; g.fillText(money(pay.due), W - P - 22, y + 50); g.textAlign = 'left'; y += 112;
     if (cl.length) {
       g.fillStyle = '#e2dfd8'; g.fillRect(P, y - 22, W - P * 2, 2);
       cl.forEach((r, i) => { g.fillStyle = '#6b6b70'; g.font = '500 20px ' + mono; g.fillText(String(r[0]).toUpperCase(), P, y + 10); g.fillStyle = '#0c0c0e'; g.font = '500 22px ' + sans; (clLines[i].length ? clLines[i] : ['']).forEach((t, k) => g.fillText(t, P + 190, y + 10 + k * 32)); y += Math.max(1, clLines[i].length) * 32 + 8; });
       y += 14;
+    }
+    if (qrImg) { // QRIS ikut tercetak di struk → pembeli cukup membagikan satu gambar
+      g.fillStyle = '#e2dfd8'; g.fillRect(P, y - 8, W - P * 2, 2);
+      g.fillStyle = '#6b6b70'; g.font = '600 20px ' + mono; g.textAlign = 'center'; g.fillText('SCAN UNTUK MEMBAYAR · ' + String(c.payM.label).toUpperCase(), W / 2, y + 32);
+      const box = 330, r = Math.min(box / qrImg.width, box / qrImg.height), qw = qrImg.width * r, qh = qrImg.height * r;
+      g.drawImage(qrImg, (W - qw) / 2, y + 52, qw, qh); g.textAlign = 'left'; y += 52 + qh + 20;
     }
     g.fillStyle = '#6b6b70'; g.font = '500 20px ' + mono; g.textAlign = 'center';
     g.fillText(ck.receiptNote || '', W / 2, H - 62);
@@ -855,10 +889,24 @@
     if (st.ck && st.ck.url) { try { URL.revokeObjectURL(st.ck.url); } catch (e) {} }
     st.ck = null; lock();
   }
+  function payHTML(k) {
+    const pm = k.pay && k.pay.pm; if (!pm) return '';
+    const pc = S().store.payment || {}, m = pm.m;
+    let body = '';
+    if (pm.k === 'qris') {
+      const q = T.safeImg(m.image);
+      body = `<div class="qr-wrap"><img class="qr" src="${esc(q)}" alt="QRIS">${m.merchant ? `<p class="mono">${esc(m.merchant)}</p>` : ''}<a class="btn sm" href="${esc(q)}" download="qris.png" target="_blank" rel="noopener">${esc(L('downloadQris'))}</a></div>`;
+    } else if (pm.k === 'bank' || pm.k === 'ewallet') {
+      body = `<div class="accs">${T.payAccounts(m).map((a) => `<div class="acc"><div><b>${esc(a.bank)}</b><span class="mono">${esc(a.number)}</span>${a.holder ? `<small class="mono dim">a.n. ${esc(a.holder)}</small>` : ''}</div><button class="btn sm" data-copy="${esc(a.number)}">${esc(L('copyNo'))}</button></div>`).join('')}</div>`;
+    }
+    return `<div class="paysheet"><div class="pay-h"><span class="mono">${esc(L('payTotal'))} · ${esc(pm.label)}</span><b>${money(k.pay.due)}</b><button class="btn sm" data-copy="${k.pay.due}">${esc(L('copyNominal'))}</button></div>
+      ${k.pay.uniq ? `<p class="mono dim">termasuk ${esc(L('unique')).toLowerCase()} ${k.pay.uniq}</p>` : ''}${pm.note ? `<p class="mono dim">${esc(pm.note)}</p>` : ''}${body}${pc.proofNote && pm.k !== 'cod' ? `<p class="mono proof">${esc(pc.proofNote)}</p>` : ''}</div>`;
+  }
   function ckSheet() {
     const k = st.ck, ck = S().store.checkout || {}, d = T.CHANNELS.find((x) => x.k === k.ch) || {};
     openSheet(`<div class="sh-card ck" role="dialog" aria-modal="true"><button class="x" data-act="sheet-close" aria-label="Close">✕</button>
       <p class="mono kicker">${esc(k.id)}</p><h3>${esc(ck.successTitle)}</h3><p class="ck-t">${esc(ck.successText)}</p>
+      ${payHTML(k)}
       ${k.url ? `<img class="ck-img" src="${k.url}" alt="Struk pesanan">` : k.pending ? '<p class="ck-wait mono">MEMBUAT GAMBAR STRUK…</p>' : ''}
       <div class="ck-act"><button class="btn solid" data-act="ck-open">${esc(L('checkoutVia', { ch: String(d.n || '').toUpperCase() }))} <span>→</span></button>
         ${canShareFile(k.blob) ? '<button class="btn" data-act="ck-share">BAGIKAN GAMBAR + PESAN</button>' : ''}
@@ -867,35 +915,46 @@
       <details class="ck-msg"><summary class="mono">LIHAT ISI PESAN</summary><pre>${esc(k.msg)}</pre></details></div>`, 'ck-sheet');
   }
   async function checkout(ch) {
-    const sh = S().store, ck = sh.checkout || {};
+    const sh = S().store, ck = sh.checkout || {}, pcfg = sh.payment || {};
     if (sh.ordering === false) { toast(sh.closedText); return; }
     const c = calc(); if (!c.lines.length) return;
     if (Number(sh.minOrder) > 0 && c.after < Number(sh.minOrder)) { toast('MIN. ORDER ' + money(sh.minOrder)); return; }
     const chans = T.channelList(), chan = chans.find((x) => x.k === ch) || chans[0];
     if (!chan) { toast('CHANNEL CHECKOUT BELUM DIATUR'); return; }
-    const cu = st.cust, need = (on, req, k, msg) => { if (on && req && !String(cu[k]).trim()) { toast(L(msg)); const f = $('[data-cust=' + k + ']'); if (f) f.focus(); return true; } return false; };
+    const cu = st.cust, focusF = (k) => { const f = $('[data-cust=' + k + ']'); if (f) f.focus(); };
+    const need = (on, req, k, msg) => { if (on && req && !String(cu[k]).trim()) { toast(L(msg)); focusF(k); return true; } return false; };
     if (need(ck.askName, ck.requireName, 'name', 'fillName') || need(ck.askPhone, ck.requirePhone, 'phone', 'fillPhone') || need(ck.askAddress, ck.requireAddress, 'address', 'fillAddress')) return;
+    const email = String(cu.email || '').trim();
+    if (ck.askEmail && ((ck.requireEmail && !email) || (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)))) { toast(L('fillEmail')); focusF('email'); return; }
+    const pm = c.payM;
+    if (T.payMethods().length && pcfg.required && !pm) { toast(L('fillPay')); const pb = $('.paybox'); if (pb) pb.scrollIntoView({ block: 'center' }); return; }
+    const uMax = Math.max(1, Math.min(9999, Number(pcfg.uniqueMax) || 999));
+    const uniq = pm && pcfg.uniqueCode && uniqKind(pm.k) ? 1 + Math.floor(Math.random() * uMax) : 0;
+    const pay = { pm, uniq, due: c.total + uniq };
     st.chan = chan.k; lsSet('trsh_chan', chan.k);
     const id = T.uid('ord-').toUpperCase(), time = Date.now();
-    const { msg, subject } = buildMessage(c, id, chan.n);
+    const { msg, subject } = buildMessage(c, id, chan.n, pay);
     T.orders.add({
-      id, time, status: 'new', total: c.total,
+      id, time, status: 'new', total: pay.due,
       items: c.lines.map((l) => ({ id: l.p.id, name: l.p.name, size: l.c.size, qty: l.c.qty, price: l.x.price, orig: l.x.orig, pre: isPre(l.p) ? 1 : 0, img: httpImg(l.p) })),
       meta: {
         subtotal: c.orig, itemDiscount: c.itemSave, voucher: c.v.ok ? c.v.code : '', voucherDiscount: c.v.disc, shipping: c.shipping, channel: chan.k,
-        customer: { name: cu.name.trim().slice(0, 80), phone: cu.phone.trim().slice(0, 30), address: cu.address.trim().slice(0, 300), note: cu.note.trim().slice(0, 300) },
+        customer: { name: cu.name.trim().slice(0, 80), phone: cu.phone.trim().slice(0, 30), email: email.slice(0, 120), address: cu.address.trim().slice(0, 300), note: cu.note.trim().slice(0, 300) },
+        payment: pm ? { method: pm.k, label: pm.label, fee: c.payFee, unique: uniq, due: pay.due, status: pm.k === 'cod' ? 'cod' : 'unpaid' } : null,
       },
     });
-    track('checkout', { currency: 'IDR', value: c.total });
+    if (ck.askEmail && ck.optin && st.optin && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) T.subscribe(email).catch(() => {});
+    track('checkout', { currency: 'IDR', value: pay.due });
     const wantReceipt = ck.image === 'receipt' || ck.image === 'both';
     const finish = () => { st.cart = []; st.voucher = ''; st.vInput = null; lsSet('trsh_voucher', ''); saveCart(); renderChrome(); renderCart(); };
-    if (!wantReceipt) { openChannel(chan.k, msg, subject); finish(); closeAll(); if (ck.confetti) confetti(); return; }
-    // dialog langsung tampil (tombol kirim sudah bisa dipakai); gambar struk menyusul begitu selesai dibuat
+    if (!wantReceipt && !pm) { openChannel(chan.k, msg, subject); finish(); closeAll(); if (ck.confetti) confetti(); return; }
+    // dialog langsung tampil (instruksi pembayaran + tombol kirim); gambar struk menyusul begitu selesai dibuat
     finish(); closeAll();
-    st.ck = { id, ch: chan.k, msg, subject, blob: null, url: '', pending: true };
+    st.ck = { id, ch: chan.k, msg, subject, blob: null, url: '', pending: wantReceipt, pay };
     const mine = st.ck;
     ckSheet(); if (ck.confetti) confetti();
-    try { const blob = await makeReceipt({ id, time, c }); if (st.ck === mine) { mine.blob = blob; mine.url = blob ? URL.createObjectURL(blob) : ''; } } catch (e) { console.warn('TRSH: struk gagal dibuat', e); }
+    if (!wantReceipt) return;
+    try { const blob = await makeReceipt({ id, time, c, pay }); if (st.ck === mine) { mine.blob = blob; mine.url = blob ? URL.createObjectURL(blob) : ''; } } catch (e) { console.warn('TRSH: struk gagal dibuat', e); }
     mine.pending = false;
     if (st.ck === mine) ckSheet();
   }
@@ -922,6 +981,65 @@
   function applyVoucher() {
     const v = String(($('#vIn') || {}).value || '').trim().toUpperCase();
     st.voucher = v; st.vInput = null; lsSet('trsh_voucher', v); renderCart();
+  }
+
+  /* ---------------- iklan promosi (6 penempatan, rotasi, jadwal) ---------------- */
+  const cssVal = (v) => { v = String(v || '').trim(); return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\)|linear-gradient\([#\w\s.,%()-]{3,160}\)|[a-z]{3,20})$/i.test(v) ? v : ''; };
+  const adClosed = (id) => !!ss('trsh_adx_' + id);
+  const isMob = () => window.innerWidth < 700;
+  const adsFor = (place) => T.activeAds(place, Date.now(), isMob()).filter((a) => !adClosed(a.id));
+  function adInner(ad) {
+    const A = S().ads || {}, link = T.safeUrl(ad.link), tgt = ad.newTab && link && link.charAt(0) !== '#' ? ' target="_blank" rel="noopener noreferrer"' : '';
+    let body;
+    if (ad.type === 'image') {
+      const im = T.safeImg(ad.image), imm = T.safeImg(ad.imageMobile), ar = ad.ratio && ad.ratio !== 'auto' && /^[\d./ ]+$/.test(ad.ratio) ? ` style="aspect-ratio:${esc(ad.ratio)};object-fit:cover"` : '';
+      const pic = `<picture>${imm ? `<source media="(max-width:700px)" srcset="${esc(imm)}">` : ''}<img src="${esc(im)}" alt="${esc(ad.title || ad.name || 'Iklan')}" loading="lazy"${ar}></picture>`;
+      body = link ? `<a class="ad-a" href="${esc(link)}"${tgt} data-ad="${esc(ad.id)}">${pic}</a>` : pic;
+    } else if (ad.type === 'html') body = `<div class="ad-html">${ad.html}</div>`;
+    else {
+      const bg = cssVal(ad.bg), col = cssVal(ad.color), sty = (bg ? 'background:' + bg + ';' : '') + (col ? 'color:' + col + ';' : '');
+      const inner = `<div class="ad-txt">${ad.title ? `<b>${esc(ad.title)}</b>` : ''}${ad.text ? `<span>${esc(ad.text)}</span>` : ''}</div>${ad.cta ? `<span class="ad-cta">${esc(ad.cta)} →</span>` : ''}`;
+      body = link ? `<a class="ad-t" style="${sty}" href="${esc(link)}"${tgt} data-ad="${esc(ad.id)}">${inner}</a>` : `<div class="ad-t" style="${sty}">${inner}</div>`;
+    }
+    const label = A.showLabel !== false ? `<i class="ad-tag mono">${esc(A.label || 'IKLAN')}</i>` : '';
+    const close = ad.closable ? `<button class="ad-x" data-ad-x="${esc(ad.id)}" aria-label="Tutup iklan">✕</button>` : '';
+    return label + close + body;
+  }
+  function slotHTML(place) {
+    const list = adsFor(place);
+    if (!list.length) return '';
+    if (list.length === 1 || place === 'float') return `<div class="ad ad-${place} ad-${list[0].type}" data-aid="${esc(list[0].id)}">${adInner(list[0])}</div>`;
+    return `<div class="ad-slider ad-${place}">${list.map((a, i) => `<div class="ad ad-slide ad-${a.type} ${i === 0 ? 'on' : ''}" data-aid="${esc(a.id)}">${adInner(a)}</div>`).join('')}<div class="ad-dots">${list.map((a, i) => `<button class="${i === 0 ? 'on' : ''}" data-ad-dot="${i}" aria-label="Iklan ${i + 1}"></button>`).join('')}</div></div>`;
+  }
+  function renderAds() {
+    ['top', 'hero', 'catalog', 'footer', 'float'].forEach((pl) => {
+      const el = $('#ad-' + pl); if (!el) return;
+      const h = slotHTML(pl);
+      el.hidden = !h; setHTML(el, h);
+    });
+  }
+  function gridAdCards(cards) {
+    if (st.q || st.saved) return cards;
+    const list = adsFor('grid').slice().sort((a, b) => (Number(a.gridPos) || 4) - (Number(b.gridPos) || 4));
+    const out = cards.slice();
+    list.forEach((a, k) => { const pos = Math.max(0, Math.min(out.length, (Number(a.gridPos) || 4) + k)); out.splice(pos, 0, `<div class="ad ad-grid ad-${a.type} rv" data-aid="${esc(a.id)}">${adInner(a)}</div>`); });
+    return out;
+  }
+  function setAdSlide(sl, nx) {
+    const slides = $$('.ad-slide', sl);
+    slides.forEach((x, i) => x.classList.toggle('on', i === nx));
+    $$('.ad-dots button', sl).forEach((d, i) => d.classList.toggle('on', i === nx));
+  }
+  function rotateAds() {
+    $$('.ad-slider').forEach((sl) => {
+      if (sl.matches(':hover')) return;
+      const slides = $$('.ad-slide', sl), cur = slides.findIndex((x) => x.classList.contains('on'));
+      setAdSlide(sl, (cur + 1) % slides.length);
+    });
+  }
+  function trackPromo(id) {
+    if (!trackOn || PREVIEW) return;
+    try { if (window.gtag) window.gtag('event', 'select_promotion', { promotion_id: id }); if (window.fbq) window.fbq('trackCustom', 'AdClick', { id }); } catch (e) {}
   }
 
   /* ---------------- popup promo ---------------- */
@@ -1001,6 +1119,11 @@
     }
     if (t.closest('#links a')) $('#links').classList.remove('open');
     if ((el = t.closest('.card'))) { openProduct(el.dataset.id); return; }
+    if ((el = t.closest('[data-ad]'))) trackPromo(el.dataset.ad);
+    if ((el = t.closest('[data-ad-x]'))) { ssSet('trsh_adx_' + el.dataset.adX, '1'); renderAds(); renderShop(); return; }
+    if ((el = t.closest('[data-ad-dot]'))) { setAdSlide(el.closest('.ad-slider'), Number(el.dataset.adDot)); return; }
+    if ((el = t.closest('[data-pay]'))) { st.pay = el.dataset.pay; lsSet('trsh_pay', st.pay); renderCart(); return; }
+    if ((el = t.closest('[data-copy]'))) { copyText(el.dataset.copy).then((ok) => toast(ok ? 'DISALIN ✦' : 'GAGAL MENYALIN')); return; }
     if ((el = t.closest('[data-rel]'))) { openProduct(el.dataset.rel); return; }
     if ((el = t.closest('[data-open]'))) { closeAll(); setTimeout(() => openProduct(el.dataset.open), 50); return; }
     if ((el = t.closest('[data-size]'))) { st.size = el.dataset.size; renderModal(); return; }
@@ -1059,6 +1182,7 @@
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('card')) { e.preventDefault(); openProduct(e.target.dataset.id); return; }
     if (e.key === 'Enter' && e.target.id === 'vIn') { e.preventDefault(); applyVoucher(); }
   });
+  document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.optin !== undefined) { st.optin = e.target.checked; lsSet('trsh_optin', st.optin); } });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'vIn') st.vInput = e.target.value;
     else if (e.target.dataset && e.target.dataset.cust) { st.cust[e.target.dataset.cust] = e.target.value; lsSet('trsh_cust', st.cust); }
@@ -1142,7 +1266,7 @@
 
   /* ---------------- render all + realtime ---------------- */
   function renderAll() {
-    applyTheme(); applySeo(); renderChrome(); renderHero(); renderMarquee(); renderDrop();
+    applyTheme(); applySeo(); renderChrome(); renderAds(); renderHero(); renderMarquee(); renderDrop();
     renderShop(); renderRecent(); renderExtra(); renderAbout(); renderNews(); renderFooter(); heroScramble();
     renderCart(); if (st.open) renderModal();
     reveal(); onScroll(); initTracking();

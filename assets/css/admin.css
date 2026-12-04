@@ -202,3 +202,42 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .crow b{overflow-wrap:anywhere}
 .ck-hint{color:var(--dim)}
 @media (max-width:900px){.crow{grid-template-columns:minmax(0,1fr) auto!important}}
+
+/* ==========================================================
+   v5 — pesanan lanjutan, iklan, pembayaran
+   ========================================================== */
+.ostats{margin-bottom:14px}
+.stat small.dim{display:block;margin-top:2px}
+.ochart{margin-bottom:14px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:110px;padding-top:6px}
+.barc{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;min-width:0}
+.barc i{display:block;width:100%;background:linear-gradient(180deg,var(--acc),color-mix(in srgb,var(--acc) 40%,transparent));border-radius:2px 2px 0 0;min-height:2px}
+.barc small{font:9px var(--mono,monospace);color:var(--dim)}
+.ofilt{display:grid;gap:12px;margin-bottom:14px}
+.ofr{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.ofr .f{min-width:130px}
+.ordx{display:grid;gap:14px;padding:16px;margin-bottom:14px}
+.ord-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ord-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ord-ctl b{font-size:18px}
+.ord-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.ob{display:grid;gap:8px;align-content:start;min-width:0;padding:12px;border:1px solid var(--line);background:var(--bg)}
+.ob h4{margin:0;font-size:9.5px;letter-spacing:.18em;color:var(--acc)}
+.oits{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.oit{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}
+.oit>img,.oit>i{width:44px;height:52px;object-fit:cover;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--dim);background:var(--card)}
+.oit span{display:grid;gap:2px;min-width:0}.oit span b{overflow-wrap:anywhere;font-size:13px}.oit .r{font-size:13px;white-space:nowrap}
+.osum{display:grid;gap:4px;font:12px var(--mono,monospace);border-top:1px dashed var(--line);padding-top:8px}
+.osum div{display:flex;justify-content:space-between;gap:10px;color:var(--dim)}
+.osum.tot{border-top:2px solid var(--line)}.osum.tot div{color:var(--fg);font-size:14px}
+.odl{display:grid;grid-template-columns:70px minmax(0,1fr);gap:4px 10px;margin:0;font-size:13px}
+.odl dt{color:var(--dim);font:10px var(--mono,monospace);letter-spacing:.1em;text-transform:uppercase;padding-top:2px}.odl dd{margin:0;overflow-wrap:anywhere}
+.ord-f{display:flex;gap:12px;flex-wrap:wrap}
+.olog summary{cursor:pointer;font-size:10px;letter-spacing:.14em}.olog ul{margin:8px 0 0;padding-left:16px;font-size:12px;display:grid;gap:3px}
+select.ps-paid{border-color:#2f8f4e;color:#7dffa0}select.ps-unpaid{border-color:#a8452e;color:#ff8a73}select.ps-pending{border-color:#b8902c;color:#ffd166}select.ps-cod{border-color:#4a7ab8;color:#8ec5ff}
+/* iklan */
+.adbox h3{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+/* pembayaran */
+.accrow{display:grid;grid-template-columns:1fr 1.2fr 1fr auto auto;gap:8px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
+@media (max-width:900px){.accrow{grid-template-columns:1fr 1fr}.oit{grid-template-columns:40px minmax(0,1fr)}.oit .r{grid-column:2}.ord-g{grid-template-columns:1fr}}
+@media (min-width:1100px){.ord-g{grid-template-columns:1.7fr 1.1fr 1fr 1fr}}

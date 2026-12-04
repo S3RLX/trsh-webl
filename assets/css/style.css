@@ -644,3 +644,66 @@ body.is-maint{overflow:hidden}
 .mprog{width:100%;max-width:420px}
 .maint-in,.mt-split .mt-l{min-width:0}
 .mt-glass .maint-in{box-sizing:border-box;width:100%;max-width:780px}
+
+/* ==========================================================
+   v5 — iklan promosi, pembayaran (QRIS/bank/e-wallet), kolom email
+   ========================================================== */
+/* --- iklan --- */
+.ad-slot[hidden]{display:none!important}
+.ad{position:relative;overflow:hidden}
+.ad-tag{position:absolute;left:8px;top:8px;z-index:3;font-style:normal;font-size:8.5px;letter-spacing:.2em;padding:3px 6px;background:rgba(0,0,0,.68);color:#fff;pointer-events:none}
+.ad-x{position:absolute;right:8px;top:8px;z-index:4;width:26px;height:26px;display:grid;place-items:center;background:rgba(0,0,0,.68);color:#fff;font-size:11px}
+.ad-x:hover{background:var(--accent);color:var(--on-accent)}
+.ad-a,.ad-a picture{display:block}.ad img{display:block;width:100%;height:auto}
+.ad-t{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px clamp(18px,3vw,36px);background:linear-gradient(110deg,var(--accent),var(--accent2));color:var(--on-accent);position:relative}
+.ad-txt{display:grid;gap:4px;min-width:0;padding-left:44px}.ad-txt b{font:800 clamp(15px,2.2vw,22px)/1.15 var(--f-display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.ad-txt span{font-size:13px;opacity:.88}
+.ad-cta{font:700 10px var(--f-mono);letter-spacing:.16em;white-space:nowrap;border:1px solid currentColor;padding:9px 14px;transition:opacity .2s}
+a.ad-t:hover .ad-cta{opacity:.7}
+.ad-html{padding:18px}
+.ad-slot-top .ad{border-radius:0}
+.ad-slot-hero,.ad-slot-footer{padding:clamp(18px,3vw,36px) var(--padx)}
+.ad-slot-catalog{margin:0 0 30px}
+.ad-slider{position:relative;display:grid}
+.ad-slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .6s var(--ease),visibility .6s}
+.ad-slide.on{opacity:1;visibility:visible}
+.ad-dots{position:absolute;left:50%;bottom:8px;translate:-50% 0;display:flex;gap:6px;z-index:4}
+.ad-dots button{width:7px;height:7px;border-radius:7px;background:rgba(255,255,255,.5);padding:0;transition:width .3s var(--ease),background .3s}
+.ad-dots button.on{background:#fff;width:18px}
+.ad-grid{display:grid;aspect-ratio:var(--ratio,4/5);border:1px solid var(--line)}
+.ad-grid .ad-t{flex-direction:column;align-items:flex-start;justify-content:flex-end;height:100%;padding:22px}
+.ad-grid .ad-txt{padding-left:0}.ad-grid .ad-txt b{font-size:clamp(18px,2vw,26px)}
+.ad-grid img{height:100%;object-fit:cover}
+.ad-float{position:fixed;left:18px;bottom:20px;z-index:78;width:min(300px,calc(100vw - 36px));box-shadow:0 14px 40px rgba(0,0,0,.5);border:1px solid var(--line);animation:up .6s var(--ease)}
+.ad-float[hidden]{display:none!important}
+.ad-float .ad-t{flex-direction:column;align-items:flex-start;padding:18px}.ad-float .ad-txt{padding-left:0;padding-top:22px}
+.ad-float .ad-tag{top:8px}
+.glass-panels .ad-float{backdrop-filter:blur(var(--g-blur));-webkit-backdrop-filter:blur(var(--g-blur))}
+@media (max-width:700px){.ad-t{flex-wrap:wrap;padding:18px}.ad-txt{padding-left:0;padding-top:20px}.ad-float{width:min(240px,calc(100vw - 36px))}.has-wa .ad-float{bottom:78px}}
+
+/* --- pembayaran --- */
+.paybox{display:grid;gap:8px}
+.pays{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.pay{display:flex;gap:10px;align-items:center;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius);transition:border-color var(--t),background var(--t),transform .2s}
+.pay i{font-style:normal;font-size:17px;width:26px;text-align:center;color:var(--accent);flex:none}
+.pay span{display:grid;gap:2px;min-width:0}.pay b{font:700 11px var(--f-mono);letter-spacing:.06em;overflow-wrap:anywhere}.pay small{font:10px var(--f-mono);color:var(--muted)}
+.pay:hover{border-color:var(--accent)}
+.pay.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pnote{margin:0;line-height:1.5;font-size:11px}
+.cf-chk{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);cursor:pointer}.cf-chk input{margin-top:3px;accent-color:var(--accent)}
+.paysheet{display:grid;gap:10px;padding:16px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:var(--radius)}
+.pay-h{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.pay-h span{grid-column:1/-1;color:var(--muted);font-size:10px;letter-spacing:.16em}
+.pay-h b{font:800 clamp(22px,5vw,30px) var(--f-display);letter-spacing:-.02em}
+.qr-wrap{display:grid;gap:10px;justify-items:center;text-align:center}
+.qr{width:min(260px,100%);height:auto;background:#fff;padding:10px;border:1px solid var(--line)}
+.accs{display:grid;gap:8px}
+.acc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);background:var(--bg)}
+.acc div{display:grid;gap:2px;min-width:0}.acc b{font:700 11px var(--f-mono);letter-spacing:.14em;color:var(--accent)}.acc span{font:600 17px var(--f-mono);letter-spacing:.06em;overflow-wrap:anywhere}
+.proof{color:var(--accent);margin:0;font-size:11px;line-height:1.5}
+.btn.sm{padding:8px 12px;font-size:9.5px}
+.ad-t{padding:30px clamp(18px,3vw,36px) 20px}
+.ad-txt,.ad-float .ad-txt,.ad-grid .ad-txt{padding-left:0;padding-top:0}
+@media (max-width:700px){.ad-t{padding:30px 18px 18px}.ad-txt{padding-top:0}}
+.ad-slot-catalog{margin:28px 0 30px}
+.ad-float .ad-t{padding-top:36px}
